@@ -44,6 +44,8 @@ export default defineConfig(({ command, mode }) => {
           '**/AGENTS.local.md',
           '**/*roadmap*.md',
           '**/release/**',
+          '**/releases/**',
+          '**/releases-qa/**',
         ],
       },
       hmr: {

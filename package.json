@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && vite build --mode qa",
+    "build:release": "pnpm build && pnpm verify:build && pnpm verify:qa && node scripts/archive-release.mjs",
     "verify:build": "node scripts/verify-build.mjs",
     "verify:qa": "node scripts/verify-build.mjs --qa",
     "lint": "eslint .",

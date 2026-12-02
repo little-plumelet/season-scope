@@ -12,6 +12,8 @@ dist
 dist-qa
 dist-dev
 dist-ssr
+/releases/
+/releases-qa/
 release/*.zip
 *.local
 .env

@@ -1,6 +1,8 @@
 dist
 dist-qa
 dist-dev
+releases
+releases-qa
 node_modules
 package-lock.json
 *.min.js

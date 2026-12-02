@@ -9,7 +9,7 @@ import tseslint from 'typescript-eslint'
 import { globalIgnores } from 'eslint/config'
 
 export default tseslint.config(
-  globalIgnores(['dist', 'dist-qa', 'dist-dev']),
+  globalIgnores(['dist', 'dist-qa', 'dist-dev', 'releases', 'releases-qa']),
   js.configs.recommended,
   {
     files: ['scripts/**/*.mjs'],
