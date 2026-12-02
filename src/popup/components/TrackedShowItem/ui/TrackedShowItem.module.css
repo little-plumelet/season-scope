@@ -1,0 +1,48 @@
+.item {
+  align-items: center;
+}
+.cardLink {
+  display: flex;
+  align-items: center;
+}
+
+.updateMarker {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.removeBtn {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0.3em 0.7em;
+  font-size: var(--text-sm);
+  color: var(--text-danger);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+@media (max-width: 479px) {
+  .item {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .updateMarker {
+    align-self: flex-start;
+  }
+  .removeBtn {
+    width: 100%;
+  }
+  .cardLink {
+    min-height: 64px;
+  }
+}
+
+.removeBtn:hover {
+  border-color: var(--text-danger);
+}
+
+.removeBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

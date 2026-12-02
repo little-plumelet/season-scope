@@ -1,0 +1,8 @@
+{
+  "id": 1001,
+  "name": "Fixture Show",
+  "premiered": "2020-01-01",
+  "status": "Running",
+  "image": null,
+  "externals": { "imdb": "tt0001001", "thetvdb": 1001 }
+}

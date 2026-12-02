@@ -1,0 +1,234 @@
+// @vitest-environment jsdom
+
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type {
+  DiscoverySnapshot,
+  RadarId,
+  RadarRecord,
+  RadarShow,
+} from './domain'
+import type { RadarCommand, RadarCommandResult } from './background/commands'
+import App from './App'
+import { RADAR_STATE_KEY } from './storage/radarStateRepository'
+import {
+  installChromeMock,
+  resetChromeMock,
+  seedStore,
+} from './test/chrome.mock'
+
+const mocks = vi.hoisted(() => ({
+  getDiscoverySnapshot: vi.fn(),
+  listLegacyMigrationReviews: vi.fn(),
+  searchShows: vi.fn(),
+  sendRadarCommand: vi.fn(),
+  scrollIntoView: vi.fn(),
+}))
+
+vi.mock('./providers/tvmaze', () => ({
+  tvmazeClient: {
+    getDiscoverySnapshot: mocks.getDiscoverySnapshot,
+    searchShows: mocks.searchShows,
+  },
+}))
+
+vi.mock('./storage/radarRepository', () => ({
+  listLegacyMigrationReviews: mocks.listLegacyMigrationReviews,
+}))
+
+vi.mock('./background/commands', () => ({
+  sendRadarCommand: mocks.sendRadarCommand,
+}))
+
+const show: RadarShow = {
+  provider: 'tvmaze',
+  providerId: '100',
+  title: 'The Bear',
+  premiered: '2022-06-23',
+  status: 'running',
+  posterUrl: 'https://static.tvmaze.com/uploads/images/the-bear.jpg',
+  externalIds: { imdb: 'tt14452776' },
+}
+
+const discovery: DiscoverySnapshot = {
+  show,
+  seasons: [
+    {
+      providerSeasonId: 'season-5',
+      number: 5,
+      premiereDate: '2027-06-24',
+      endDate: null,
+      episodeOrder: null,
+    },
+  ],
+  nextSeason: {
+    providerSeasonId: 'season-5',
+    number: 5,
+    premiereDate: '2027-06-24',
+    endDate: null,
+    episodeOrder: null,
+  },
+  state: 'DATE_FOUND',
+  checkedAt: '2026-11-11T18:00:00.000Z',
+}
+
+function recordFromDiscovery(value: DiscoverySnapshot): RadarRecord {
+  return {
+    schemaVersion: 3,
+    revision: 0,
+    show: value.show,
+    targetSeasonNumber: value.nextSeason?.number,
+    targetSeason: value.nextSeason,
+    state: value.state,
+    initialized: true,
+    checkedAt: value.checkedAt,
+  }
+}
+
+describe('SPA flow', () => {
+  let stored: Array<[RadarId, RadarRecord]>
+
+  beforeEach(() => {
+    installChromeMock()
+    window.location.hash = '#/'
+    stored = []
+    mocks.searchShows.mockReset().mockResolvedValue([show])
+    mocks.scrollIntoView.mockReset()
+    window.HTMLElement.prototype.scrollIntoView = mocks.scrollIntoView
+    mocks.getDiscoverySnapshot.mockReset().mockResolvedValue(discovery)
+    mocks.listLegacyMigrationReviews.mockReset().mockResolvedValue([])
+    seedStore({
+      [RADAR_STATE_KEY]: { schemaVersion: 1, radars: {}, updates: {} },
+    })
+    mocks.sendRadarCommand
+      .mockReset()
+      .mockImplementation(
+        (command: RadarCommand): Promise<RadarCommandResult> => {
+          if (command.type === 'ADD_RADAR') {
+            const record = recordFromDiscovery(command.discovery)
+            stored = [[`tvmaze:${command.discovery.show.providerId}`, record]]
+            seedStore({
+              [RADAR_STATE_KEY]: {
+                schemaVersion: 1,
+                radars: Object.fromEntries(stored),
+                updates: {},
+              },
+            })
+            return Promise.resolve({ ok: true, radar: record })
+          }
+          if (command.type === 'REMOVE_RADAR') {
+            stored = stored.filter(([id]) => id !== command.radarId)
+            seedStore({
+              [RADAR_STATE_KEY]: {
+                schemaVersion: 1,
+                radars: Object.fromEntries(stored),
+                updates: {},
+              },
+            })
+          }
+          return Promise.resolve({ ok: true })
+        },
+      )
+  })
+
+  afterEach(() => {
+    cleanup()
+    resetChromeMock()
+    vi.clearAllMocks()
+  })
+
+  it('searches, opens, tracks, reopens, refreshes, and removes a Radar', async () => {
+    render(<App />)
+
+    expect(screen.getByText(/Searches go directly to TVmaze/i)).toBeTruthy()
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Series name' }), {
+      target: { value: 'The Bear' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+
+    const searchResult = await screen.findByRole('link', { name: /The Bear/ })
+    await waitFor(() =>
+      expect(mocks.scrollIntoView).toHaveBeenCalledWith({
+        behavior: 'smooth',
+        block: 'start',
+      }),
+    )
+    expect(
+      screen.getByRole('img', { name: 'The Bear poster' }).getAttribute('src'),
+    ).toBe(show.posterUrl)
+    fireEvent.click(searchResult)
+
+    expect(await screen.findByText('Next: Season 5 · 2027-06-24')).toBeTruthy()
+    const trackButton = screen.getByRole('button', {
+      name: 'Track Season 5',
+    })
+    await waitFor(() =>
+      expect(trackButton.hasAttribute('disabled')).toBe(false),
+    )
+    fireEvent.click(trackButton)
+    expect(
+      await screen.findByRole('button', { name: 'Tracking started' }),
+    ).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Tracked' }))
+    expect(await screen.findByText('The Bear')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open The Bear details' }))
+    expect(
+      await screen.findByRole('link', { name: 'Back to Tracked' }),
+    ).toBeTruthy()
+    expect(
+      await screen.findByRole('button', { name: 'Already tracked' }),
+    ).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Back to Tracked' }))
+
+    cleanup()
+    window.location.hash = '#/tracked'
+    render(<App />)
+    expect(await screen.findByText('The Bear')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh now' }))
+    await waitFor(() =>
+      expect(mocks.sendRadarCommand).toHaveBeenCalledWith({
+        type: 'REFRESH_RADARS',
+      }),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(screen.queryByText('The Bear')).toBeNull())
+    expect(stored).toEqual([])
+  })
+
+  it('exposes attribution, licensing, and privacy routes', async () => {
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('link', { name: 'About' }))
+    expect(await screen.findByRole('heading', { name: 'About' })).toBeTruthy()
+    expect(
+      screen.getByRole('link', { name: 'TVmaze' }).getAttribute('href'),
+    ).toBe('https://www.tvmaze.com')
+    expect(
+      screen
+        .getByRole('link', { name: 'CC BY-SA licensing terms' })
+        .getAttribute('href'),
+    ).toBe('https://www.tvmaze.com/api#licensing')
+
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Read the privacy notice' }),
+    )
+    expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeTruthy()
+    expect(
+      screen.getByText(
+        /no account, backend, payment, cloud sync, or analytics/i,
+      ),
+    ).toBeTruthy()
+  })
+})

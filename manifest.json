@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "version": "0.0.1",
+  "name": "seasonScope",
+  "description": "Track the next season of your favorite TV series and get premiere-date updates.",
+  "action": {
+    "default_title": "Open seasonScope",
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png"
+    }
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "background": {
+    "service_worker": "src/background/index.ts",
+    "type": "module"
+  },
+  "permissions": ["storage", "alarms"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' https://static.tvmaze.com"
+  },
+  "host_permissions": [
+    "https://api.tvmaze.com/*",
+    "https://static.tvmaze.com/*"
+  ]
+}

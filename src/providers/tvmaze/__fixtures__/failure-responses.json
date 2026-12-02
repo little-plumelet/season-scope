@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "name": "rate limited", "status": 429, "retryAfter": "1" },
+    { "name": "not found", "status": 404 },
+    { "name": "server error", "status": 500 },
+    { "name": "invalid JSON", "status": 200, "body": "{" }
+  ]
+}

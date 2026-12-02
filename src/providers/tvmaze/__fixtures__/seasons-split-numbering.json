@@ -1,0 +1,16 @@
+[
+  {
+    "id": 21,
+    "number": 1,
+    "premiereDate": "2024-01-01",
+    "endDate": "2024-03-01",
+    "episodeOrder": 8
+  },
+  {
+    "id": 22,
+    "number": 2,
+    "premiereDate": "2027-01-01",
+    "endDate": null,
+    "episodeOrder": 12
+  }
+]

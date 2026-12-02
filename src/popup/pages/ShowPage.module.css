@@ -1,0 +1,28 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.detailResults {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.status {
+  margin: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+}
+
+.statusInfo {
+  color: var(--text-muted);
+}
+
+.statusError {
+  color: var(--text-danger);
+}

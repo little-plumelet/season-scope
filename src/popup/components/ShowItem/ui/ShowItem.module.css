@@ -1,0 +1,204 @@
+.result {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-1);
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+.result:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-subtle));
+  transform: translateY(-2px);
+}
+
+.resultWithNext {
+  align-items: stretch;
+}
+
+.resultElaborate {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  width: 100%;
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.resultElaborate:hover {
+  transform: none;
+}
+
+.elaborateMain {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-3);
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+
+.resultElaborate.resultWithNext .elaborateMain {
+  align-items: stretch;
+}
+
+.trackFooter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: 1rem;
+}
+
+.trackFooterBtn {
+  width: 100%;
+  box-sizing: border-box;
+  align-self: stretch;
+}
+
+.trackStatus {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.trackStatusError {
+  color: var(--text-danger);
+}
+
+.cardLink {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-3);
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-sm);
+}
+
+.cardLink:hover {
+  background: var(--surface-1);
+}
+
+.cardLink:active {
+  opacity: 0.9;
+}
+
+.cardLink:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.cardLinkExpanded {
+  align-items: stretch;
+}
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.resultElaborate .layout {
+  gap: var(--space-3);
+}
+
+.resultTitle {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lead);
+  font-weight: 600;
+}
+
+.resultElaborate .resultTitle {
+  margin: 0;
+}
+
+h1.resultTitle {
+  font-size: var(--text-page);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.resultMeta {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.resultElaborate .resultMeta {
+  margin: var(--space-1) 0 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.resultMetaMuted {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.nextFocus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+  justify-content: flex-end;
+  flex-grow: 1;
+}
+
+.nextAirDate {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.currentSeason {
+  max-width: 100%;
+  margin: 0;
+  padding-left: var(--space-2);
+  border-left: 3px solid var(--accent);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 599px) {
+  .elaborateMain {
+    flex-direction: column;
+  }
+  .resultElaborate .trackFooterBtn {
+    width: 100%;
+  }
+}
+
+.nextAirDateMuted {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.nextEpisodeDetail {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--text-muted);
+}
