@@ -15,7 +15,9 @@ let createdAlarms: Array<{
   info: chrome.alarms.AlarmCreateInfo
 }> = []
 let alarmListeners: Array<(alarm: chrome.alarms.Alarm) => void> = []
-let installedListeners: Array<() => void> = []
+let installedListeners: Array<
+  (details: chrome.runtime.InstalledDetails) => void
+> = []
 let startupListeners: Array<() => void> = []
 let storageListeners: Array<
   (
@@ -128,12 +130,15 @@ export function installChromeMock() {
     },
     runtime: {
       id: 'test',
+      OnInstalledReason: { INSTALL: 'install', UPDATE: 'update' },
       lastError: undefined as { message: string } | undefined,
       getURL(path: string) {
         return `chrome-extension://test/${path}`
       },
       onInstalled: {
-        addListener(listener: () => void) {
+        addListener(
+          listener: (details: chrome.runtime.InstalledDetails) => void,
+        ) {
           installedListeners.push(listener)
         },
       },
@@ -297,8 +302,8 @@ export function triggerAlarm(alarm: chrome.alarms.Alarm) {
   for (const listener of alarmListeners) listener(structuredClone(alarm))
 }
 
-export function triggerInstalled() {
-  for (const listener of installedListeners) listener()
+export function triggerInstalled(reason: chrome.runtime.OnInstalledReason) {
+  for (const listener of installedListeners) listener({ reason })
 }
 
 export function triggerStartup() {

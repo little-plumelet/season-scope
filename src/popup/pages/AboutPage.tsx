@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import styles from './AboutPage.module.css'
 
 export function AboutPage() {
   return (
@@ -11,9 +12,16 @@ export function AboutPage() {
       </p>
       <p>
         New date information appears as a badge on the extension icon and as an
-        in-app update. Pin seasonScope to the Chrome toolbar if you want the
-        badge to remain visible.
+        in-app update.
       </p>
+      <section className={styles.pinHelp} aria-labelledby="pin-help-title">
+        <h2 id="pin-help-title">Pin seasonScope to see updates</h2>
+        <p>
+          Open the <strong>Extensions</strong> menu (the puzzle icon) in Chrome,
+          then click the <strong>pin icon</strong> next to seasonScope. This
+          keeps the update badge visible on your toolbar.
+        </p>
+      </section>
       <p>
         Show metadata and images are provided by{' '}
         <a href="https://www.tvmaze.com" target="_blank" rel="noreferrer">

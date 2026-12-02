@@ -47,6 +47,9 @@ requests.
 3. Enable Developer mode.
 4. Choose **Load unpacked** and select this repository's `dist` directory.
 
+On first install, seasonScope opens **About** with instructions for pinning
+the extension so the update badge stays visible.
+
 The toolbar action opens the responsive full-page SPA in a dedicated tab, or
 focuses its existing tab. The SPA searches TVmaze, inspects the next
 provider-listed season, creates a Radar, refreshes it, and removes it. Periodic

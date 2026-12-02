@@ -213,6 +213,11 @@ describe('SPA flow', () => {
     fireEvent.click(screen.getByRole('link', { name: 'About' }))
     expect(await screen.findByRole('heading', { name: 'About' })).toBeTruthy()
     expect(
+      screen.getByRole('heading', { name: 'Pin seasonScope to see updates' }),
+    ).toBeTruthy()
+    expect(screen.getByText('Extensions', { exact: true })).toBeTruthy()
+    expect(screen.getByText('pin icon', { exact: true })).toBeTruthy()
+    expect(
       screen.getByRole('link', { name: 'TVmaze' }).getAttribute('href'),
     ).toBe('https://www.tvmaze.com')
     expect(

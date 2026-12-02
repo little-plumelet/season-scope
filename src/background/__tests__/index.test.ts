@@ -28,6 +28,20 @@ async function loadBackground() {
 }
 
 describe('background alarm registration', () => {
+  it('opens About on a fresh install and reuses its tab on a toolbar click', async () => {
+    await loadBackground()
+    triggerInstalled(chrome.runtime.OnInstalledReason.INSTALL)
+    await vi.waitFor(() => expect(getTabActivity().created).toHaveLength(1))
+    expect(getTabActivity().created[0]).toEqual({
+      url: 'chrome-extension://test/index.html#/about',
+      active: true,
+    })
+
+    triggerAction()
+    await vi.waitFor(() => expect(getTabActivity().updated).toHaveLength(1))
+    expect(getTabActivity().created).toHaveLength(1)
+  })
+
   it('accepts commands only from the extension SPA', async () => {
     const module = await import('../checkShowAlarm')
     const command = vi
@@ -138,12 +152,13 @@ describe('background alarm registration', () => {
       periodInMinutes: 60,
     })
 
-    triggerInstalled()
+    triggerInstalled(chrome.runtime.OnInstalledReason.UPDATE)
     await vi.waitFor(() => expect(startup).toHaveBeenCalledOnce())
     await vi.waitFor(() => expect(getCreatedAlarms()).toHaveLength(2))
     expect(getCreatedAlarms()[1]).toEqual({
       name: 'check-next-season',
       info: { delayInMinutes: 360, periodInMinutes: 360 },
     })
+    expect(getTabActivity().created).toHaveLength(0)
   })
 })

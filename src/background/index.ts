@@ -38,9 +38,14 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === CHECK_SHOW_ALARM) queueStartup()
 })
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(({ reason }) => {
   void ensureAlarm()
   queueStartup()
+  if (reason === 'install') {
+    void openOrFocusAppTab('about').catch((error: unknown) =>
+      console.error('[Radar] Could not open About after installation:', error),
+    )
+  }
 })
 chrome.runtime.onStartup.addListener(() => {
   void recoverBadge().catch((error: unknown) =>

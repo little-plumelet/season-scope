@@ -12,18 +12,22 @@ async function forgetSavedTab(): Promise<void> {
   await chrome.storage.session.remove(APP_TAB_KEY)
 }
 
-export async function openOrFocusAppTab(): Promise<void> {
-  let hasUpdates = false
-  try {
-    hasUpdates = countUnseenRadars((await readRadarState()).updates) > 0
-  } catch (error) {
-    console.error(
-      '[Radar] Could not read update state while opening the app.',
-      error,
-    )
+export async function openOrFocusAppTab(page?: 'about'): Promise<void> {
+  let destination: string | undefined
+  if (page === 'about') {
+    destination = chrome.runtime.getURL('index.html#/about')
+  } else {
+    try {
+      if (countUnseenRadars((await readRadarState()).updates) > 0) {
+        destination = chrome.runtime.getURL('index.html#/tracked?view=updates')
+      }
+    } catch (error) {
+      console.error(
+        '[Radar] Could not read update state while opening the app.',
+        error,
+      )
+    }
   }
-  const homeUrl = chrome.runtime.getURL('index.html#/')
-  const updatesUrl = chrome.runtime.getURL('index.html#/tracked?view=updates')
   const savedTabId = await readSavedTabId()
   if (savedTabId !== undefined) {
     try {
@@ -37,7 +41,7 @@ export async function openOrFocusAppTab(): Promise<void> {
       }
       await chrome.tabs.update(savedTabId, {
         active: true,
-        ...(hasUpdates ? { url: updatesUrl } : {}),
+        ...(destination ? { url: destination } : {}),
       })
       if (tab.windowId !== undefined) {
         await chrome.windows.update(tab.windowId, { focused: true })
@@ -49,7 +53,7 @@ export async function openOrFocusAppTab(): Promise<void> {
   }
 
   const tab = await chrome.tabs.create({
-    url: hasUpdates ? updatesUrl : homeUrl,
+    url: destination ?? chrome.runtime.getURL('index.html#/'),
     active: true,
   })
   if (tab.id !== undefined) {
