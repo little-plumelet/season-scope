@@ -137,7 +137,6 @@ function ShowPageContent({
       {backLink}
       <ul className={`${showsListStyles.results} ${styles.detailResults}`}>
         <ShowItemElaborate
-          key={`${storedRadar?.schemaVersion ?? 'provider'}:${storedRadar?.revision ?? 0}`}
           discovery={shownDiscovery}
           radar={storedRadar}
           detailLayout

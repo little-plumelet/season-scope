@@ -97,7 +97,7 @@ export function ShowItemElaborate({
   let buttonLabel = 'Track show'
   if (status === 'loading') buttonLabel = 'Saving…'
   if (isTracked) buttonLabel = 'Already tracked'
-  if (status === 'success') buttonLabel = 'Tracking started'
+  if (status === 'success' && isTracked) buttonLabel = 'Tracking started'
   const limitReached = hasReachedRadarLimit(trackedCount) && !isTracked
   const disabled =
     storageState !== 'ready' ||

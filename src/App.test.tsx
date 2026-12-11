@@ -113,14 +113,18 @@ describe('SPA flow', () => {
           if (command.type === 'ADD_RADAR') {
             const record = recordFromDiscovery(command.discovery)
             stored = [[`tvmaze:${command.discovery.show.providerId}`, record]]
-            seedStore({
-              [RADAR_STATE_KEY]: {
-                schemaVersion: 1,
-                radars: Object.fromEntries(stored),
-                updates: {},
-              },
+            return new Promise((resolve) => {
+              chrome.storage.local.set(
+                {
+                  [RADAR_STATE_KEY]: {
+                    schemaVersion: 1,
+                    radars: Object.fromEntries(stored),
+                    updates: {},
+                  },
+                },
+                () => resolve({ ok: true, radar: record }),
+              )
             })
-            return Promise.resolve({ ok: true, radar: record })
           }
           if (command.type === 'REMOVE_RADAR') {
             stored = stored.filter(([id]) => id !== command.radarId)
@@ -176,6 +180,7 @@ describe('SPA flow', () => {
     expect(
       await screen.findByRole('button', { name: 'Tracking started' }),
     ).toBeTruthy()
+    expect(screen.getByText('Season 5 · 2027-06-24')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('link', { name: 'Tracked' }))
     expect(await screen.findByText('The Bear')).toBeTruthy()
