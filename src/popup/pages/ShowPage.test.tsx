@@ -8,7 +8,7 @@ import {
   RouterProvider,
   Routes,
 } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DiscoverySnapshot } from '../../domain'
 import { tvmazeClient } from '../../providers/tvmaze'
 import { readRadarState } from '../../storage/radarStateRepository'
@@ -20,23 +20,17 @@ vi.mock('../../providers/tvmaze', () => ({
 vi.mock('../../storage/radarStateRepository', () => ({
   readRadarState: vi.fn(),
 }))
-vi.mock('../components/ShowItem', () => ({
-  ShowItemElaborate: ({
-    discovery,
-  }: {
-    discovery: {
-      show: { title: string }
-      nextSeason?: { premiereDate: string | null }
-    }
-  }) => (
-    <li>
-      {discovery.show.title}: {discovery.nextSeason?.premiereDate}
-    </li>
-  ),
-}))
+beforeEach(() => {
+  vi.mocked(readRadarState).mockResolvedValue({
+    schemaVersion: 1,
+    radars: {},
+    updates: {},
+  })
+})
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.clearAllMocks()
 })
 
@@ -76,11 +70,13 @@ describe('tracked show details', () => {
       { initialEntries: ['/show/1'] },
     )
     render(<RouterProvider router={router} />)
-    expect(await screen.findByText('First Show:')).toBeTruthy()
+    expect(
+      await screen.findByRole('heading', { name: 'First Show' }),
+    ).toBeTruthy()
 
     await act(() => router.navigate('/show/2'))
     expect(screen.getByText('Loading…')).toBeTruthy()
-    expect(screen.queryByText('First Show:')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'First Show' })).toBeNull()
     await act(() => {
       rejectShow(new Error('Show unavailable.'))
       return Promise.resolve()
@@ -94,7 +90,7 @@ describe('tracked show details', () => {
       resolveShow(snapshot('3', 'Third Show'))
       return Promise.resolve()
     })
-    expect(screen.getByText('Third Show:')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Third Show' })).toBeTruthy()
   })
 
   it('uses the canonical Radar snapshot instead of bypassing update creation with a provider read', async () => {
@@ -136,7 +132,7 @@ describe('tracked show details', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByText('Stored Show: 2027-01-15')).toBeTruthy()
+    expect(await screen.findByText('Next: Season 2 · 2027-01-15')).toBeTruthy()
     expect(
       screen
         .getByRole('link', { name: 'Back to Updates' })
@@ -144,4 +140,53 @@ describe('tracked show details', () => {
     ).toContain('/tracked?view=updates')
     expect(providerRead).not.toHaveBeenCalled()
   })
+
+  it.each(['tracked', 'updates'])(
+    'shows an airing tracked season and completed premiere tracking in details from %s',
+    async (source) => {
+      const providerRead = vi.spyOn(tvmazeClient, 'getDiscoverySnapshot')
+      vi.setSystemTime(new Date(2026, 10, 24, 12))
+      vi.mocked(readRadarState).mockResolvedValue({
+        schemaVersion: 1,
+        radars: {
+          'tvmaze:1': {
+            schemaVersion: 3,
+            revision: 2,
+            show: {
+              provider: 'tvmaze',
+              providerId: '1',
+              title: 'Stored Show',
+              status: 'running',
+              externalIds: {},
+            },
+            targetSeason: {
+              providerSeasonId: '2',
+              number: 2,
+              premiereDate: '2026-11-01',
+              endDate: '2026-12-01',
+              episodeOrder: null,
+            },
+            targetSeasonNumber: 2,
+            state: 'ARCHIVED',
+            initialized: true,
+            checkedAt: '2026-11-24T12:00:00Z',
+          },
+        },
+        updates: {},
+      })
+
+      render(
+        <MemoryRouter initialEntries={[`/show/1?from=${source}`]}>
+          <Routes>
+            <Route path="/show/:id" element={<ShowPage />} />
+          </Routes>
+        </MemoryRouter>,
+      )
+
+      expect(await screen.findByText('Season 2 is airing now')).toBeTruthy()
+      expect(screen.getByText('Premiere date tracking ended')).toBeTruthy()
+      expect(screen.queryByText(/Archived|no future season listed/)).toBeNull()
+      expect(providerRead).not.toHaveBeenCalled()
+    },
+  )
 })

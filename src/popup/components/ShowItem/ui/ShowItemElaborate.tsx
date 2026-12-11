@@ -22,11 +22,13 @@ import styles from './ShowItem.module.css'
 export type ShowItemElaborateProps = {
   discovery: DiscoverySnapshot
   detailLayout?: boolean
+  premiereTrackingCompleted?: boolean
   today?: string
 }
 export function ShowItemElaborate({
   discovery,
   detailLayout,
+  premiereTrackingCompleted = false,
   today: todayProp,
 }: ShowItemElaborateProps) {
   const today = todayProp ?? localCalendarDate()
@@ -39,7 +41,10 @@ export function ShowItemElaborate({
   >('loading')
   const [alreadyTracked, setAlreadyTracked] = useState(false)
   const [trackedCount, setTrackedCount] = useState(0)
-  const cannotTrack = discovery.state === 'ARCHIVED' && !discovery.nextSeason
+  const cannotTrack =
+    discovery.state === 'ARCHIVED' &&
+    !discovery.nextSeason &&
+    !premiereTrackingCompleted
   useEffect(() => {
     let cancelled = false
     void readRadarState().then(
@@ -103,7 +108,9 @@ export function ShowItemElaborate({
     ? seasonTimingLabel(lastStartedSeason, today)
     : undefined
   let nextSeasonLabel = 'Next season not listed yet'
-  if (discovery.nextSeason) {
+  if (premiereTrackingCompleted) {
+    nextSeasonLabel = 'Premiere date tracking ended'
+  } else if (discovery.nextSeason) {
     nextSeasonLabel = `Next: ${radarTrackingLabel(
       discovery.state,
       discovery.nextSeason,
@@ -141,6 +148,7 @@ export function ShowItemElaborate({
           <p
             className={cx(
               styles.nextAirDate,
+              premiereTrackingCompleted && styles.nextAirDateMuted,
               discovery.state === 'DATE_FOUND' &&
                 Boolean(discovery.nextSeason?.premiereDate) &&
                 'premiere-date',

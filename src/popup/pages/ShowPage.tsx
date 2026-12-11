@@ -40,34 +40,48 @@ function ShowPageContent({
     backTo = '/tracked?view=updates'
     backLabel = 'Back to Updates'
   }
-  const [discovery, setDiscovery] = useState<DiscoverySnapshot | null>(null)
+  const [details, setDetails] = useState<{
+    discovery: DiscoverySnapshot
+    premiereTrackingCompleted?: boolean
+  } | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     if (!id) return
     let cancelled = false
     const checkedAt = new Date().toISOString()
-    const load = async () => {
+    const load = async (): Promise<NonNullable<typeof details>> => {
       if (fromTracked || fromUpdates) {
         const stored = (await readRadarState()).radars[`tvmaze:${id}`]
         if (stored) {
+          const { targetSeason } = stored
+          const premiereTrackingCompleted =
+            stored.state === 'ARCHIVED' && targetSeason !== undefined
           return {
-            show: stored.show,
-            seasons: stored.targetSeason ? [stored.targetSeason] : [],
-            ...(stored.targetSeason ? { nextSeason: stored.targetSeason } : {}),
-            state: stored.state,
-            checkedAt: stored.checkedAt ?? checkedAt,
-          } satisfies DiscoverySnapshot
+            discovery: {
+              show: stored.show,
+              seasons: targetSeason ? [targetSeason] : [],
+              lastStartedSeason: premiereTrackingCompleted
+                ? targetSeason
+                : undefined,
+              nextSeason: premiereTrackingCompleted ? undefined : targetSeason,
+              state: stored.state,
+              checkedAt: stored.checkedAt ?? checkedAt,
+            },
+            premiereTrackingCompleted,
+          }
         }
       }
-      return tvmazeClient.getDiscoverySnapshot(
-        id,
-        localCalendarDate(),
-        checkedAt,
-      )
+      return {
+        discovery: await tvmazeClient.getDiscoverySnapshot(
+          id,
+          localCalendarDate(),
+          checkedAt,
+        ),
+      }
     }
     void load().then(
       (value) => {
-        if (!cancelled) setDiscovery(value)
+        if (!cancelled) setDetails(value)
       },
       (reason: unknown) => {
         if (!cancelled)
@@ -101,7 +115,7 @@ function ShowPageContent({
         {backLink}
       </div>
     )
-  if (!discovery)
+  if (!details)
     return (
       <div className={styles.page}>
         <p className={`${styles.status} ${styles.statusInfo}`}>Loading…</p>
@@ -111,7 +125,7 @@ function ShowPageContent({
     <div className={`${styles.page} detail-panel page-with-back`}>
       {backLink}
       <ul className={`${showsListStyles.results} ${styles.detailResults}`}>
-        <ShowItemElaborate discovery={discovery} detailLayout />
+        <ShowItemElaborate {...details} detailLayout />
       </ul>
     </div>
   )
