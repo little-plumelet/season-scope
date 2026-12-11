@@ -144,7 +144,7 @@ describe('background aggregate refresh', () => {
     await handleCheckShowAlarm()
 
     const state = await readRadarState()
-    expect(state.radars['tvmaze:2'].state).toBe('ARCHIVED')
+    expect(state.radars['tvmaze:2'].state).toBe('WAITING_FOR_SEASON')
     expect(state.radars['tvmaze:3'].targetSeasonNumber).toBe(2)
     expect(Object.keys(state.updates).sort()).toEqual([
       'tvmaze:2:2',
@@ -272,5 +272,156 @@ describe('background aggregate refresh', () => {
       handleRadarCommand({ type: 'REFRESH_RADARS' }),
     ).resolves.toMatchObject({ ok: false, code: 'FAILED' })
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('skips a paused Radar until due but refreshes it manually', async () => {
+    const paused = createRadarBaseline(
+      discoverNextSeason(
+        { ...show('1'), status: 'ended' },
+        [season(1, '2020-01-01')],
+        '2026-11-24',
+        checkedAt,
+      ),
+      '2026-11-24',
+    )
+    seedRadars([paused])
+    const fetch = vi
+      .spyOn(tvmazeClient, 'getDiscoverySnapshot')
+      .mockResolvedValue(discovery('1', [season(1, '2020-01-01')]))
+    const { handleCheckShowAlarm, handleRadarCommand } =
+      await import('../checkShowAlarm')
+
+    await handleCheckShowAlarm()
+    expect(fetch).not.toHaveBeenCalled()
+
+    await expect(
+      handleRadarCommand({ type: 'REFRESH_RADARS' }),
+    ).resolves.toEqual({ ok: true })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect((await readRadarState()).radars['tvmaze:1'].state).toBe(
+      'WAITING_FOR_SEASON',
+    )
+  })
+
+  it('includes a paused Radar in the first regular check after it is due', async () => {
+    const paused = createRadarBaseline(
+      discoverNextSeason(
+        { ...show('1'), status: 'ended' },
+        [season(1, '2020-01-01')],
+        '2026-11-24',
+        checkedAt,
+      ),
+      '2026-11-24',
+    )
+    seedRadars([paused])
+    vi.setSystemTime(new Date('2026-12-25T12:00:00.000Z'))
+    const fetch = vi
+      .spyOn(tvmazeClient, 'getDiscoverySnapshot')
+      .mockResolvedValue(
+        discoverNextSeason(
+          { ...show('1'), status: 'ended' },
+          [season(1, '2020-01-01')],
+          '2026-12-25',
+          '2026-12-25T12:00:00.000Z',
+        ),
+      )
+    const { handleCheckShowAlarm } = await import('../checkShowAlarm')
+
+    await handleCheckShowAlarm()
+    expect(fetch).toHaveBeenCalledTimes(1)
+    const record = (await readRadarState()).radars['tvmaze:1']
+    expect(record.state).toBe('PAUSED')
+  })
+
+  it('retries a failed early manual check on the regular schedule', async () => {
+    const paused = createRadarBaseline(
+      discoverNextSeason(
+        { ...show('1'), status: 'ended' },
+        [season(1, '2020-01-01')],
+        '2026-11-24',
+        checkedAt,
+      ),
+      '2026-11-24',
+    )
+    seedRadars([paused])
+    vi.spyOn(tvmazeClient, 'getDiscoverySnapshot').mockRejectedValue(
+      new Error('offline'),
+    )
+    const { handleRadarCommand } = await import('../checkShowAlarm')
+
+    await handleRadarCommand({ type: 'REFRESH_RADARS' })
+    const record = (await readRadarState()).radars['tvmaze:1']
+    expect(record.state).toBe('WAITING_FOR_SEASON')
+    expect(record.lastError?.message).toBe('offline')
+    expect(record.checkedAt).toBe(checkedAt)
+    expect(
+      record.schemaVersion === 4 ? record.lastSuccessfulCheckDate : undefined,
+    ).toBe('2026-11-24')
+  })
+
+  it('resumes a paused ended show when a later season appears', async () => {
+    const paused = createRadarBaseline(
+      discoverNextSeason(
+        { ...show('1'), status: 'ended' },
+        [season(3, '2020-01-01')],
+        '2026-11-24',
+        checkedAt,
+      ),
+      '2026-11-24',
+    )
+    seedRadars([paused])
+    vi.spyOn(tvmazeClient, 'getDiscoverySnapshot').mockResolvedValue(
+      discoverNextSeason(
+        { ...show('1'), status: 'ended' },
+        [season(3, '2020-01-01'), season(4, null)],
+        '2026-11-24',
+        checkedAt,
+      ),
+    )
+    const { handleRadarCommand } = await import('../checkShowAlarm')
+
+    await handleRadarCommand({ type: 'REFRESH_RADARS' })
+    const record = (await readRadarState()).radars['tvmaze:1']
+    expect(record).toMatchObject({
+      targetSeasonNumber: 4,
+      state: 'SEASON_LISTED_DATE_TBA',
+    })
+    expect(
+      record.schemaVersion === 4 ? record.nextScheduledCheckAt : undefined,
+    ).toBeUndefined()
+  })
+
+  it('records only the higher-season event from one catch-up refresh', async () => {
+    const initial = createRadarBaseline(
+      discoverNextSeason(
+        show('1'),
+        [season(3, '2026-11-01')],
+        '2026-11-02',
+        '2026-11-02T12:00:00.000Z',
+      ),
+      '2026-11-02',
+    )
+    seedRadars([initial])
+    vi.spyOn(tvmazeClient, 'getDiscoverySnapshot').mockResolvedValue(
+      discoverNextSeason(
+        show('1'),
+        [
+          season(3, '2026-11-01'),
+          season(4, '2026-11-10'),
+          season(5, '2027-02-01'),
+        ],
+        '2026-11-24',
+        checkedAt,
+      ),
+    )
+    const { handleCheckShowAlarm } = await import('../checkShowAlarm')
+
+    await handleCheckShowAlarm()
+    const state = await readRadarState()
+    expect(Object.values(state.updates)).toHaveLength(1)
+    expect(Object.values(state.updates)[0].event).toMatchObject({
+      type: 'DATE_FOUND',
+      targetSeasonNumber: 5,
+    })
   })
 })

@@ -3,7 +3,11 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { RadarRecord, RadarSeason } from '../../../../domain'
+import type {
+  RadarRecord,
+  RadarRecordV3,
+  RadarSeason,
+} from '../../../../domain'
 import { TrackedShowItem } from './TrackedShowItem'
 
 vi.mock('../../../../background/commands', () => ({
@@ -18,7 +22,7 @@ const targetSeason: RadarSeason = {
   episodeOrder: null,
 }
 
-function radar(overrides: Partial<RadarRecord> = {}): RadarRecord {
+function radar(overrides: Partial<RadarRecordV3> = {}): RadarRecordV3 {
   return {
     schemaVersion: 3,
     revision: 1,
@@ -103,5 +107,29 @@ describe('TrackedShowItem', () => {
       'Provider season data may be incomplete',
       'Season 3 is airing now',
     ])
+  })
+
+  it('renders continuous V4 season and tracking lines', () => {
+    renderItem({
+      schemaVersion: 4,
+      revision: 3,
+      show: radar().show,
+      initialized: true,
+      checkedAt: '2026-11-11T12:00:00.000Z',
+      lastSuccessfulCheckDate: '2026-11-11',
+      lastStartedSeason: targetSeason,
+      targetSeasonNumber: 5,
+      targetSeason: {
+        ...targetSeason,
+        providerSeasonId: 'season-5',
+        number: 5,
+        premiereDate: null,
+        endDate: null,
+      },
+      state: 'SEASON_LISTED_DATE_TBA',
+    })
+
+    expect(screen.getByText('Season 3 is airing now')).toBeTruthy()
+    expect(screen.getByText('Season 5 · date TBA')).toBeTruthy()
   })
 })

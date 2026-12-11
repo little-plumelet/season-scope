@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type {
+  RadarRecordV4,
   RadarRecordV3,
   RadarStateStore,
   RadarUpdateItem,
@@ -169,6 +170,93 @@ describe('aggregate Radar state', () => {
     }
     expect(removeRadarFromState(state, 'tvmaze:1')).toEqual(
       createEmptyRadarState(),
+    )
+  })
+
+  it('reads mixed V3 and V4 records during migration', async () => {
+    const v4: RadarRecordV4 = {
+      schemaVersion: 4,
+      revision: 2,
+      show: radar('2').show,
+      initialized: true,
+      state: 'WAITING_FOR_SEASON',
+      checkedAt: '2026-11-24T12:00:00.000Z',
+      lastSuccessfulCheckDate: '2026-11-24',
+      lastStartedSeason: {
+        providerSeasonId: '2-1',
+        number: 1,
+        premiereDate: '2026-10-01',
+        endDate: null,
+        episodeOrder: null,
+      },
+    }
+    const state: RadarStateStore = {
+      schemaVersion: 1,
+      radars: { 'tvmaze:1': radar(), 'tvmaze:2': v4 },
+      updates: {},
+    }
+    seedStore({ [RADAR_STATE_KEY]: state })
+    await expect(readRadarState()).resolves.toEqual(state)
+  })
+
+  it.each([
+    {
+      state: 'DATE_FOUND',
+      targetSeasonNumber: 2,
+      targetSeason: {
+        providerSeasonId: '2',
+        number: 3,
+        premiereDate: '2027-01-01',
+        endDate: null,
+        episodeOrder: null,
+      },
+    },
+    {
+      state: 'SEASON_LISTED_DATE_TBA',
+      targetSeasonNumber: 2,
+      targetSeason: {
+        providerSeasonId: '2',
+        number: 2,
+        premiereDate: '2027-01-01',
+        endDate: null,
+        episodeOrder: null,
+      },
+    },
+    {
+      state: 'PREMIERED',
+      targetSeasonNumber: 2,
+      targetSeason: {
+        providerSeasonId: '2',
+        number: 2,
+        premiereDate: '2027-01-01',
+        endDate: null,
+        episodeOrder: null,
+      },
+    },
+    { state: 'PAUSED' },
+    {
+      state: 'WAITING_FOR_SEASON',
+      nextScheduledCheckAt: '2027-01-01T00:00:00.000Z',
+    },
+  ])('rejects incompatible V4 fields: %#', async (variant) => {
+    const invalid = {
+      schemaVersion: 4,
+      revision: 1,
+      show: radar().show,
+      initialized: true,
+      checkedAt: '2026-11-24T12:00:00.000Z',
+      lastSuccessfulCheckDate: '2026-11-24',
+      ...variant,
+    }
+    seedStore({
+      [RADAR_STATE_KEY]: {
+        schemaVersion: 1,
+        radars: { 'tvmaze:1': invalid },
+        updates: {},
+      },
+    })
+    await expect(readRadarState()).rejects.toBeInstanceOf(
+      RadarStateCorruptError,
     )
   })
 })

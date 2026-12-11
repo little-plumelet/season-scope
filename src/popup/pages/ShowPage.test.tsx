@@ -12,15 +12,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DiscoverySnapshot } from '../../domain'
 import { tvmazeClient } from '../../providers/tvmaze'
 import { readRadarState } from '../../storage/radarStateRepository'
+import { installChromeMock, resetChromeMock } from '../../test/chrome.mock'
 import { ShowPage } from './ShowPage'
 
 vi.mock('../../providers/tvmaze', () => ({
   tvmazeClient: { getDiscoverySnapshot: vi.fn() },
 }))
-vi.mock('../../storage/radarStateRepository', () => ({
+vi.mock('../../storage/radarStateRepository', async (importOriginal) => ({
+  ...(await importOriginal()),
   readRadarState: vi.fn(),
 }))
 beforeEach(() => {
+  installChromeMock()
   vi.mocked(readRadarState).mockResolvedValue({
     schemaVersion: 1,
     radars: {},
@@ -32,6 +35,7 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.clearAllMocks()
+  resetChromeMock()
 })
 
 describe('tracked show details', () => {
@@ -132,7 +136,7 @@ describe('tracked show details', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByText('Next: Season 2 · 2027-01-15')).toBeTruthy()
+    expect(await screen.findByText('Season 2 · 2027-01-15')).toBeTruthy()
     expect(
       screen
         .getByRole('link', { name: 'Back to Updates' })
@@ -184,9 +188,105 @@ describe('tracked show details', () => {
       )
 
       expect(await screen.findByText('Season 2 is airing now')).toBeTruthy()
-      expect(screen.getByText('Premiere date tracking ended')).toBeTruthy()
+      expect(screen.queryByText('Premiere date tracking ended')).toBeNull()
       expect(screen.queryByText(/Archived|no future season listed/)).toBeNull()
       expect(providerRead).not.toHaveBeenCalled()
     },
   )
+
+  it('updates open V4 details from storage without reloading the page', async () => {
+    const base = {
+      schemaVersion: 4 as const,
+      revision: 1,
+      show: {
+        provider: 'tvmaze' as const,
+        providerId: '1',
+        title: 'Stored Show',
+        status: 'running' as const,
+        externalIds: {},
+      },
+      initialized: true as const,
+      checkedAt: '2026-11-24T12:00:00.000Z',
+      lastSuccessfulCheckDate: '2026-11-24',
+      lastStartedSeason: {
+        providerSeasonId: '3',
+        number: 3,
+        premiereDate: '2026-11-01',
+        endDate: '2026-12-01',
+        episodeOrder: null,
+      },
+    }
+    const waiting = { ...base, state: 'WAITING_FOR_SEASON' as const }
+    vi.mocked(readRadarState).mockResolvedValue({
+      schemaVersion: 1,
+      radars: { 'tvmaze:1': waiting },
+      updates: {},
+    })
+    render(
+      <MemoryRouter initialEntries={['/show/1?from=tracked']}>
+        <Routes>
+          <Route path="/show/:id" element={<ShowPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('Watching for Season 4')).toBeTruthy()
+
+    const dated = {
+      ...base,
+      revision: 2,
+      state: 'DATE_FOUND' as const,
+      targetSeasonNumber: 4,
+      targetSeason: {
+        providerSeasonId: '4',
+        number: 4,
+        premiereDate: '2027-02-01',
+        endDate: null,
+        episodeOrder: null,
+      },
+    }
+    await act(
+      () =>
+        new Promise<void>((resolve) => {
+          chrome.storage.local.set(
+            {
+              radarStateV1: {
+                schemaVersion: 1,
+                radars: { 'tvmaze:1': dated },
+                updates: {},
+              },
+            },
+            resolve,
+          )
+        }),
+    )
+    expect(await screen.findByText('Season 4 · 2027-02-01')).toBeTruthy()
+    expect(screen.queryByText('Watching for Season 4')).toBeNull()
+
+    const providerSnapshot: DiscoverySnapshot = {
+      show: base.show,
+      seasons: [],
+      state: 'WAITING_FOR_SEASON',
+      checkedAt: '2026-11-24T13:00:00.000Z',
+    }
+    vi.spyOn(tvmazeClient, 'getDiscoverySnapshot').mockResolvedValue(
+      providerSnapshot,
+    )
+    vi.mocked(readRadarState).mockResolvedValue({
+      schemaVersion: 1,
+      radars: {},
+      updates: {},
+    })
+    await act(
+      () =>
+        new Promise<void>((resolve) => {
+          chrome.storage.local.set(
+            {
+              radarStateV1: { schemaVersion: 1, radars: {}, updates: {} },
+            },
+            resolve,
+          )
+        }),
+    )
+    expect(await screen.findByText('Next season not listed yet')).toBeTruthy()
+  })
 })

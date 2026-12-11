@@ -1,12 +1,45 @@
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { localCalendarDate, type DiscoverySnapshot } from '../../domain'
+import {
+  localCalendarDate,
+  type DiscoverySnapshot,
+  type RadarRecord,
+  type RadarSeason,
+} from '../../domain'
 import { tvmazeClient } from '../../providers/tvmaze'
-import { readRadarState } from '../../storage/radarStateRepository'
 import { BackLink } from '../components/BackLink/BackLink'
 import { ShowItemElaborate } from '../components/ShowItem'
 import showsListStyles from '../components/ShowsList/ui/ShowsList.module.css'
+import { useRadarState } from '../hooks/useRadarState'
 import styles from './ShowPage.module.css'
+
+function discoveryFromRadar(radar: RadarRecord): DiscoverySnapshot {
+  if (radar.schemaVersion === 3) {
+    const completed = radar.state === 'ARCHIVED'
+    return {
+      show: radar.show,
+      seasons: radar.targetSeason ? [radar.targetSeason] : [],
+      lastStartedSeason:
+        completed && radar.targetSeason ? radar.targetSeason : undefined,
+      nextSeason: completed ? undefined : radar.targetSeason,
+      state: radar.state,
+      checkedAt: radar.checkedAt ?? new Date().toISOString(),
+    }
+  }
+  const seasons = [radar.lastStartedSeason, radar.targetSeason].filter(
+    (season, index, values): season is RadarSeason =>
+      season !== undefined &&
+      values.findIndex((item) => item?.number === season.number) === index,
+  )
+  return {
+    show: radar.show,
+    seasons,
+    lastStartedSeason: radar.lastStartedSeason,
+    nextSeason: radar.targetSeason,
+    state: radar.state === 'PAUSED' ? 'ARCHIVED' : radar.state,
+    checkedAt: radar.checkedAt ?? new Date().toISOString(),
+  }
+}
 
 export function ShowPage() {
   const { id } = useParams<{ id: string }>()
@@ -30,6 +63,7 @@ function ShowPageContent({
 }) {
   const fromTracked = source === 'tracked'
   const fromUpdates = source === 'updates'
+  const fromSavedRadar = fromTracked || fromUpdates
   let backTo = '/'
   let backLabel = 'Back to search'
   if (fromTracked) {
@@ -40,62 +74,36 @@ function ShowPageContent({
     backTo = '/tracked?view=updates'
     backLabel = 'Back to Updates'
   }
-  const [details, setDetails] = useState<{
-    discovery: DiscoverySnapshot
-    premiereTrackingCompleted?: boolean
-  } | null>(null)
+  const { store, error: storageError } = useRadarState()
+  const storedRadar = id ? store?.radars[`tvmaze:${id}`] : undefined
+  const canLoadProvider =
+    !fromSavedRadar || (store !== null && storedRadar === undefined)
+  const [discovery, setDiscovery] = useState<DiscoverySnapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    if (!id) return
+    if (!id || !canLoadProvider) return
     let cancelled = false
-    const checkedAt = new Date().toISOString()
-    const load = async (): Promise<NonNullable<typeof details>> => {
-      if (fromTracked || fromUpdates) {
-        const stored = (await readRadarState()).radars[`tvmaze:${id}`]
-        if (stored) {
-          const { targetSeason } = stored
-          const premiereTrackingCompleted =
-            stored.state === 'ARCHIVED' && targetSeason !== undefined
-          return {
-            discovery: {
-              show: stored.show,
-              seasons: targetSeason ? [targetSeason] : [],
-              lastStartedSeason: premiereTrackingCompleted
-                ? targetSeason
-                : undefined,
-              nextSeason: premiereTrackingCompleted ? undefined : targetSeason,
-              state: stored.state,
-              checkedAt: stored.checkedAt ?? checkedAt,
-            },
-            premiereTrackingCompleted,
-          }
-        }
-      }
-      return {
-        discovery: await tvmazeClient.getDiscoverySnapshot(
-          id,
-          localCalendarDate(),
-          checkedAt,
-        ),
-      }
-    }
-    void load().then(
-      (value) => {
-        if (!cancelled) setDetails(value)
-      },
-      (reason: unknown) => {
-        if (!cancelled)
-          setError(
-            reason instanceof Error
-              ? reason.message
-              : 'Could not load this show.',
-          )
-      },
-    )
+    const checkedOn = new Date()
+    const checkedAt = checkedOn.toISOString()
+    void tvmazeClient
+      .getDiscoverySnapshot(id, localCalendarDate(checkedOn), checkedAt)
+      .then(
+        (value) => {
+          if (!cancelled) setDiscovery(value)
+        },
+        (reason: unknown) => {
+          if (!cancelled)
+            setError(
+              reason instanceof Error
+                ? reason.message
+                : 'Could not load this show.',
+            )
+        },
+      )
     return () => {
       cancelled = true
     }
-  }, [fromTracked, fromUpdates, id])
+  }, [canLoadProvider, id])
   const backLink = <BackLink to={backTo} label={backLabel} />
   if (!id)
     return (
@@ -106,16 +114,19 @@ function ShowPageContent({
         {backLink}
       </div>
     )
-  if (error)
+  if (error || (fromSavedRadar && storageError))
     return (
       <div className={styles.page}>
         <p className={`${styles.status} ${styles.statusError}`} role="alert">
-          {error}
+          {error ?? storageError}
         </p>
         {backLink}
       </div>
     )
-  if (!details)
+  const shownDiscovery = storedRadar
+    ? discoveryFromRadar(storedRadar)
+    : discovery
+  if (!shownDiscovery)
     return (
       <div className={styles.page}>
         <p className={`${styles.status} ${styles.statusInfo}`}>Loading…</p>
@@ -125,7 +136,12 @@ function ShowPageContent({
     <div className={`${styles.page} detail-panel page-with-back`}>
       {backLink}
       <ul className={`${showsListStyles.results} ${styles.detailResults}`}>
-        <ShowItemElaborate {...details} detailLayout />
+        <ShowItemElaborate
+          key={`${storedRadar?.schemaVersion ?? 'provider'}:${storedRadar?.revision ?? 0}`}
+          discovery={shownDiscovery}
+          radar={storedRadar}
+          detailLayout
+        />
       </ul>
     </div>
   )

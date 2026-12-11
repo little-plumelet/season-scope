@@ -7,6 +7,7 @@ import {
   localCalendarDate,
   seasonTiming,
   type DiscoverySnapshot,
+  type RadarRecord,
 } from '../../../../domain'
 import { sendRadarCommand } from '../../../../background/commands'
 import { readRadarState } from '../../../../storage/radarStateRepository'
@@ -15,18 +16,21 @@ import { cx } from '../../../utils/cx'
 import { formatLocalTimestamp } from '../../../utils/formatLocalTimestamp'
 import {
   radarTrackingLabel,
+  radarStatusLines,
   seasonTimingLabel,
 } from '../../../utils/radarStateLabel'
 import styles from './ShowItem.module.css'
 
 export type ShowItemElaborateProps = {
   discovery: DiscoverySnapshot
+  radar?: RadarRecord
   detailLayout?: boolean
   premiereTrackingCompleted?: boolean
   today?: string
 }
 export function ShowItemElaborate({
   discovery,
+  radar,
   detailLayout,
   premiereTrackingCompleted = false,
   today: todayProp,
@@ -42,6 +46,7 @@ export function ShowItemElaborate({
   const [alreadyTracked, setAlreadyTracked] = useState(false)
   const [trackedCount, setTrackedCount] = useState(0)
   const cannotTrack =
+    !radar &&
     discovery.state === 'ARCHIVED' &&
     !discovery.nextSeason &&
     !premiereTrackingCompleted
@@ -66,7 +71,7 @@ export function ShowItemElaborate({
     return () => {
       cancelled = true
     }
-  }, [discovery.show.providerId])
+  }, [discovery.show.providerId, radar?.revision])
   async function track() {
     setMessage('')
     setStatus('loading')
@@ -88,27 +93,34 @@ export function ShowItemElaborate({
       )
     }
   }
-  let buttonLabel = discovery.nextSeason
-    ? `Track Season ${discovery.nextSeason.number}`
-    : 'Watch for next season'
+  const isTracked = Boolean(radar) || alreadyTracked
+  let buttonLabel = 'Track show'
   if (status === 'loading') buttonLabel = 'Saving…'
-  if (alreadyTracked) buttonLabel = 'Already tracked'
+  if (isTracked) buttonLabel = 'Already tracked'
   if (status === 'success') buttonLabel = 'Tracking started'
-  const limitReached = hasReachedRadarLimit(trackedCount) && !alreadyTracked
+  const limitReached = hasReachedRadarLimit(trackedCount) && !isTracked
   const disabled =
     storageState !== 'ready' ||
     status === 'loading' ||
-    alreadyTracked ||
+    isTracked ||
     limitReached
+  const radarLines = radar ? radarStatusLines(radar, today) : undefined
   const lastStartedSeason = discovery.lastStartedSeason
   const currentTiming = lastStartedSeason
     ? seasonTiming(lastStartedSeason, today)
     : undefined
-  const currentLabel = lastStartedSeason
-    ? seasonTimingLabel(lastStartedSeason, today)
-    : undefined
+  const currentLabel =
+    radarLines?.seasonLine ??
+    (lastStartedSeason
+      ? seasonTimingLabel(lastStartedSeason, today)
+      : undefined)
+  const displayedCheckedAt = radar ? radar.checkedAt : discovery.checkedAt
   let nextSeasonLabel = 'Next season not listed yet'
-  if (premiereTrackingCompleted) {
+  if (radarLines?.trackingLine) {
+    nextSeasonLabel = radarLines.trackingLine
+  } else if (radarLines) {
+    nextSeasonLabel = ''
+  } else if (premiereTrackingCompleted) {
     nextSeasonLabel = 'Premiere date tracking ended'
   } else if (discovery.nextSeason) {
     nextSeasonLabel = `Next: ${radarTrackingLabel(
@@ -136,32 +148,49 @@ export function ShowItemElaborate({
         />
         <div className={styles.layout}>
           <Title className={styles.resultTitle}>{discovery.show.title}</Title>
+          {radar?.needsReview ? (
+            <p className={styles.currentSeason}>
+              Needs review — season numbering changed
+            </p>
+          ) : null}
+          {radar?.providerDataWarning ? (
+            <p className={styles.currentSeason}>
+              Provider season data may be incomplete
+            </p>
+          ) : null}
           {currentLabel ? (
             <p className={styles.currentSeason}>
-              {currentTiming === 'STARTED' ||
-              currentTiming === 'ENDED' ||
-              currentTiming === 'UNKNOWN'
+              {!radar &&
+              (currentTiming === 'STARTED' ||
+                currentTiming === 'ENDED' ||
+                currentTiming === 'UNKNOWN')
                 ? `Latest: ${currentLabel}`
                 : currentLabel}
             </p>
           ) : null}
-          <p
-            className={cx(
-              styles.nextAirDate,
-              premiereTrackingCompleted && styles.nextAirDateMuted,
-              discovery.state === 'DATE_FOUND' &&
-                Boolean(discovery.nextSeason?.premiereDate) &&
-                'premiere-date',
-            )}
-          >
-            {nextSeasonLabel}
-          </p>
+          {nextSeasonLabel ? (
+            <p
+              className={cx(
+                styles.nextAirDate,
+                premiereTrackingCompleted && styles.nextAirDateMuted,
+                (radarLines?.premiereIsUpcoming ||
+                  (discovery.state === 'DATE_FOUND' &&
+                    Boolean(discovery.nextSeason?.premiereDate))) &&
+                  'premiere-date',
+              )}
+            >
+              {nextSeasonLabel}
+            </p>
+          ) : null}
           <p className={styles.resultMeta}>
-            Source: TVmaze · checked {formatLocalTimestamp(discovery.checkedAt)}
+            Source: TVmaze
+            {displayedCheckedAt
+              ? ` · checked ${formatLocalTimestamp(displayedCheckedAt)}`
+              : ''}
           </p>
         </div>
       </div>
-      {!cannotTrack ? (
+      {!cannotTrack || isTracked ? (
         <div className={styles.trackFooter}>
           <button
             type="button"

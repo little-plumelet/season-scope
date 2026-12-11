@@ -45,9 +45,14 @@ export function discoverNextSeason(
   )
   const lastStartedSeason = startedSeasons.at(-1)
   const lastStartedNumber = lastStartedSeason?.number ?? 0
-  const nextSeason = eligibleSeasons.find(
-    (season) => season.number > lastStartedNumber,
-  )
+  const nextSeason = eligibleSeasons
+    .filter(
+      (season) =>
+        season.number > lastStartedNumber &&
+        (season.premiereDate === null ||
+          compareCalendarDates(season.premiereDate, today) > 0),
+    )
+    .at(-1)
 
   return {
     show,

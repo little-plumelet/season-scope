@@ -1,7 +1,7 @@
 # Tracking behavior specification
 
-Статус: approved v1.1
-Дата: 16 ноября 2026 года
+Статус: approved v1.2
+Дата: 11 декабря 2026 года
 
 ## 1. Цель
 
@@ -44,7 +44,7 @@
 
 Если уже отслеживается пять сериалов и открыта страница другого сериала:
 
-- кнопка `Track Season N` видна, но заблокирована;
+- кнопка `Track show` видна, но заблокирована;
 - рядом с кнопкой показывается пояснение:
   `You can track up to 5 shows. Remove one from Tracked to add another.`;
 - нажатие, клавиатурная активация и повторная отправка команды недоступны.
@@ -53,7 +53,7 @@
 другой сериал.
 
 **Подтвержденное решение:** при достижении лимита текст кнопки не меняется на
-`Limit reached`. Кнопка сохраняет подпись `Track Season N`, а причина
+`Limit reached`. Кнопка сохраняет подпись `Track show`, а причина
 блокировки объясняется отдельным текстом рядом с ней.
 
 ### 3.3. Обязательная защита данных
@@ -104,15 +104,14 @@
 
 Состояния применяются в следующем порядке:
 
-| Приоритет | Условие                                        | Кнопка / результат                                   |
-| --------- | ---------------------------------------------- | ---------------------------------------------------- |
-| 1         | Сериал завершен и будущего сезона нет          | Кнопка не показывается                               |
-| 2         | Добавление только что завершилось успешно      | `Tracking started`, заблокирована                    |
-| 3         | Сериал уже отслеживается при открытии страницы | `Already tracked`, заблокирована                     |
-| 4         | Идет запрос добавления                         | `Saving…`, заблокирована                             |
-| 5         | Достигнут лимит 5, сериал еще не отслеживается | `Track Season N`, заблокирована + пояснение о лимите |
-| 6         | Будущий сезон известен                         | `Track Season N`, активна                            |
-| 7         | Будущий сезон еще не указан                    | `Watch for next season`, активна                     |
+| Приоритет | Условие                                        | Кнопка / результат                               |
+| --------- | ---------------------------------------------- | ------------------------------------------------ |
+| 1         | Сериал завершен и будущего сезона нет          | Кнопка не показывается                           |
+| 2         | Добавление только что завершилось успешно      | `Tracking started`, заблокирована                |
+| 3         | Сериал уже отслеживается при открытии страницы | `Already tracked`, заблокирована                 |
+| 4         | Идет запрос добавления                         | `Saving…`, заблокирована                         |
+| 5         | Достигнут лимит 5, сериал еще не отслеживается | `Track show`, заблокирована + пояснение о лимите |
+| 6         | Сериал доступен для отслеживания               | `Track show`, активна                            |
 
 Если сериал уже отслеживается и одновременно достигнут общий лимит, интерфейс
 показывает `Already tracked`, потому что это наиболее точное объяснение для
@@ -163,7 +162,7 @@
 ### Сценарий A: добавление первого–пятого сериала
 
 1. Пользователь открывает индивидуальную страницу неотслеживаемого сериала.
-2. Кнопка `Track Season N` или `Watch for next season` активна.
+2. Кнопка `Track show` активна.
 3. Пользователь нажимает кнопку.
 4. Background проверяет отсутствие дубля и наличие свободного места.
 5. Radar сохраняется.
@@ -174,7 +173,7 @@
 
 1. В хранилище уже пять Radar-записей.
 2. Пользователь открывает другой сериал.
-3. Кнопка `Track Season N` или `Watch for next season` заблокирована.
+3. Кнопка `Track show` заблокирована.
 4. Интерфейс объясняет лимит и предлагает удалить один сериал на странице
    `Tracked`.
 5. Хранилище не меняется.
@@ -235,12 +234,10 @@
 - аккаунты и синхронизация лимита между устройствами;
 - автоматическое удаление старых или архивных Radar-записей;
 - отслеживание фильмов;
-- изменение жизненного цикла сезона и логики уведомлений.
 
 ## 10. Подтвержденные текстовые решения
 
-- Активная кнопка показывает `Track Season N` для уже объявленного
-  сезона и `Watch for next season`, если сезон еще не указан.
+- Активная кнопка показывает `Track show`.
 - При достижении лимита подпись кнопки не меняется; причина блокировки
   показывается отдельным текстом.
 - При переходе из `Tracked` индивидуальная страница показывает
@@ -248,9 +245,9 @@
 
 ## 11. Season discovery and pinned targets
 
-- Discovery uses normalized TVmaze season records. It selects the lowest
-  positive season number above the highest season that has started on or before
-  the user's local calendar date. A future exact date gives `DATE_FOUND`, and
+- Discovery uses normalized TVmaze season records. It selects the highest
+  positive future or TBA season number above the highest season that has
+  started on or before the user's local calendar date. A future exact date gives `DATE_FOUND`, and
   a listed season with no exact date gives `SEASON_LISTED_DATE_TBA`.
   Partial dates stay unknown and discovery uses no episode fallback.
 - With no candidate, discovery returns `WAITING_FOR_SEASON` for ongoing or
@@ -258,12 +255,24 @@
   canceled. Keep TVmaze response types inside the adapter. Domain functions
   receive the calendar date explicitly.
 - A Radar pins the selected season number. A Radar waiting without a target
-  pins the first candidate it discovers. A TBA candidate pins silently. An
+  pins the highest candidate it discovers. A TBA candidate pins silently. An
   exact date discovered after initialization creates a `DATE_FOUND` event.
   Creating or migrating a Radar establishes a silent baseline.
 - Refreshes use the pinned season. A successful check on its exact premiere
-  date yields `PREMIERED`. A successful check after that date yields
-  `ARCHIVED`. Subsequent seasons require a new tracking choice.
+  date yields `PREMIERED` and keeps that target for the local day. On the next
+  successful day the Radar saves it as the last started season and immediately
+  watches for the highest listed later season. The show stays in Tracked until
+  the user removes it.
+- V4 keeps the last started season separately from one active target. With no
+  listed target it shows `Watching for Season N`; TBA and exact dates use the
+  actual listed season number. A premiere first observed between checks creates
+  one `DATE_FOUND` event when it occurred on or after the previous successful
+  local check date. If several seasons were missed, only the highest season can
+  produce the event.
+- An ended show without a target enters `PAUSED` and is checked every 30 days.
+  Manual refresh checks it immediately. A later season resumes normal checks.
+  V3 records remain readable and migrate to V4 on their first trustworthy
+  provider refresh.
 - A provider error preserves the last valid snapshot. An empty season list
   preserves a previously known target and shows a provider-data warning.
   When a non-empty list loses the pinned target, the Radar keeps its season

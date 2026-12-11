@@ -1,7 +1,13 @@
-import { seasonTiming, type RadarSeason, type RadarState } from '../../domain'
+import {
+  seasonTiming,
+  type RadarRecord,
+  type RadarSeason,
+  type RadarState,
+  type RadarStateV4,
+} from '../../domain'
 
 export function radarTrackingLabel(
-  state: RadarState,
+  state: RadarState | RadarStateV4,
   season?: RadarSeason,
 ): string {
   if (state === 'WAITING_FOR_SEASON') {
@@ -16,7 +22,85 @@ export function radarTrackingLabel(
   if (state === 'PREMIERED') {
     return `Season ${season?.number ?? '—'} premieres today`
   }
+  if (state === 'PAUSED') return 'Show ended'
   return 'Archived'
+}
+
+export type RadarStatusLines = {
+  seasonLine?: string
+  trackingLine?: string
+  premiereIsUpcoming?: boolean
+}
+
+export function radarStatusLines(
+  radar: RadarRecord,
+  today: string,
+): RadarStatusLines {
+  if (radar.schemaVersion === 3) {
+    const seasonLine = radar.targetSeason
+      ? seasonTimingLabel(radar.targetSeason, today)
+      : undefined
+    const timing = radar.targetSeason
+      ? seasonTiming(radar.targetSeason, today)
+      : undefined
+    const showTracking =
+      !radar.targetSeason ||
+      ((radar.state === 'WAITING_FOR_SEASON' ||
+        radar.state === 'SEASON_LISTED_DATE_TBA') &&
+        timing !== 'DATE_TBA')
+    return {
+      seasonLine,
+      ...(showTracking
+        ? { trackingLine: radarTrackingLabel(radar.state, radar.targetSeason) }
+        : {}),
+      premiereIsUpcoming: timing === 'UPCOMING',
+    }
+  }
+
+  const started = radar.lastStartedSeason
+  const target = radar.targetSeason
+  const startedTiming = started ? seasonTiming(started, today) : undefined
+  const targetTiming = target ? seasonTiming(target, today) : undefined
+  let premiereToday: RadarSeason | undefined
+  if (startedTiming === 'PREMIERES_TODAY') premiereToday = started
+  else if (targetTiming === 'PREMIERES_TODAY') premiereToday = target
+  if (premiereToday) {
+    return { seasonLine: seasonTimingLabel(premiereToday, today) }
+  }
+
+  let seasonLine = started ? seasonTimingLabel(started, today) : undefined
+  if (
+    !seasonLine &&
+    target &&
+    (targetTiming === 'AIRING' ||
+      targetTiming === 'STARTED' ||
+      targetTiming === 'ENDED')
+  ) {
+    seasonLine = seasonTimingLabel(target, today)
+  }
+
+  let trackingLine: string | undefined
+  if (radar.state === 'PAUSED') {
+    trackingLine = 'Show ended'
+  } else if (
+    target &&
+    (radar.state === 'SEASON_LISTED_DATE_TBA' ||
+      targetTiming === 'DATE_TBA' ||
+      targetTiming === 'UPCOMING')
+  ) {
+    trackingLine = radarTrackingLabel(radar.state, target)
+  } else {
+    const previousNumber = Math.max(started?.number ?? 0, target?.number ?? 0)
+    trackingLine = previousNumber
+      ? `Watching for Season ${previousNumber + 1}`
+      : 'Watching for next season'
+  }
+
+  return {
+    seasonLine,
+    trackingLine,
+    premiereIsUpcoming: targetTiming === 'UPCOMING',
+  }
 }
 
 export function seasonTimingLabel(season: RadarSeason, today: string): string {

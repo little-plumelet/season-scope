@@ -2,12 +2,15 @@ import type {
   RadarCheckError,
   RadarEvent,
   RadarId,
+  RadarRecord,
   RadarRecordV3,
+  RadarRecordV4,
   RadarSeason,
   RadarShow,
   RadarStateStore,
   RadarUpdateItem,
 } from '../domain'
+import { isIsoCalendarDate } from '../domain'
 
 export const RADAR_STATE_KEY = 'radarStateV1' as const
 export const MAX_SEEN_UPDATES = 20
@@ -136,6 +139,79 @@ export function isRadarRecordV3(value: unknown): value is RadarRecordV3 {
   )
 }
 
+function isTimestamp(value: unknown): value is string {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value))
+}
+
+function isV4Season(value: unknown): value is RadarSeason {
+  return (
+    isSeason(value) &&
+    value.number > 0 &&
+    (value.premiereDate === null || isIsoCalendarDate(value.premiereDate)) &&
+    (value.endDate === null || isIsoCalendarDate(value.endDate))
+  )
+}
+
+export function isRadarRecordV4(value: unknown): value is RadarRecordV4 {
+  if (
+    !isRecord(value) ||
+    value.schemaVersion !== 4 ||
+    !Number.isInteger(value.revision) ||
+    Number(value.revision) < 0 ||
+    !isShow(value.show) ||
+    value.initialized !== true ||
+    (value.checkedAt !== undefined && !isTimestamp(value.checkedAt)) ||
+    (value.lastSuccessfulCheckDate !== undefined &&
+      (typeof value.lastSuccessfulCheckDate !== 'string' ||
+        !isIsoCalendarDate(value.lastSuccessfulCheckDate))) ||
+    (value.checkedAt === undefined) !==
+      (value.lastSuccessfulCheckDate === undefined) ||
+    (value.lastStartedSeason !== undefined &&
+      (!isV4Season(value.lastStartedSeason) ||
+        typeof value.lastStartedSeason.premiereDate !== 'string' ||
+        !isIsoCalendarDate(value.lastStartedSeason.premiereDate))) ||
+    (value.lastError !== undefined && !isCheckError(value.lastError)) ||
+    (value.needsReview !== undefined &&
+      typeof value.needsReview !== 'boolean') ||
+    (value.providerDataWarning !== undefined &&
+      typeof value.providerDataWarning !== 'boolean')
+  ) {
+    return false
+  }
+
+  const hasTarget =
+    Number.isInteger(value.targetSeasonNumber) &&
+    Number(value.targetSeasonNumber) > 0 &&
+    isV4Season(value.targetSeason) &&
+    value.targetSeason.number === value.targetSeasonNumber &&
+    (value.lastStartedSeason === undefined ||
+      value.targetSeason.number > value.lastStartedSeason.number ||
+      (value.state === 'PREMIERED' &&
+        value.targetSeason.number === value.lastStartedSeason.number))
+  const targetAbsent =
+    value.targetSeasonNumber === undefined && value.targetSeason === undefined
+
+  if (value.state === 'WAITING_FOR_SEASON') {
+    return targetAbsent && value.nextScheduledCheckAt === undefined
+  }
+  if (value.state === 'PAUSED') {
+    return targetAbsent && isTimestamp(value.nextScheduledCheckAt)
+  }
+  if (value.nextScheduledCheckAt !== undefined || !hasTarget) return false
+  if (value.state === 'SEASON_LISTED_DATE_TBA') {
+    return (value.targetSeason as RadarSeason).premiereDate === null
+  }
+  if (value.state === 'DATE_FOUND' || value.state === 'PREMIERED') {
+    const date = (value.targetSeason as RadarSeason).premiereDate
+    return (
+      typeof date === 'string' &&
+      isIsoCalendarDate(date) &&
+      (value.state !== 'PREMIERED' || date === value.lastSuccessfulCheckDate)
+    )
+  }
+  return false
+}
+
 export function isRadarUpdateItem(value: unknown): value is RadarUpdateItem {
   return (
     isRecord(value) &&
@@ -163,7 +239,7 @@ export function isRadarStateStore(value: unknown): value is RadarStateStore {
   const radarsValid = Object.entries(radars).every(
     ([id, radar]) =>
       id.startsWith('tvmaze:') &&
-      isRadarRecordV3(radar) &&
+      (isRadarRecordV3(radar) || isRadarRecordV4(radar)) &&
       id === `tvmaze:${radar.show.providerId}`,
   )
   const updatesValid = Object.entries(value.updates).every(
@@ -243,7 +319,7 @@ export function retainUpdateHistory(store: RadarStateStore): RadarStateStore {
 export function addRadarUpdate(
   store: RadarStateStore,
   radarId: RadarId,
-  radar: RadarRecordV3,
+  radar: RadarRecord,
   event?: RadarEvent,
 ): RadarStateStore {
   const next: RadarStateStore = {

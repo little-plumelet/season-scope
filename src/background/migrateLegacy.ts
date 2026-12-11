@@ -93,14 +93,16 @@ export async function migrateLegacyRadars(
         continue
       }
 
-      const checkedAt = new Date().toISOString()
+      const checkedOn = new Date()
+      const checkedAt = checkedOn.toISOString()
+      const today = localCalendarDate(checkedOn)
       const discovery = await client.getDiscoverySnapshot(
         matches[0].providerId,
-        localCalendarDate(),
+        today,
         checkedAt,
       )
       discovery.show.externalIds.tmdb = item.id
-      const record = createRadarBaseline(discovery)
+      const record = createRadarBaseline(discovery, today)
       const radarId = radarIdFor(record)
       if (!radarState.radars[radarId]) {
         radarState = addRadarUpdate(radarState, radarId, record)

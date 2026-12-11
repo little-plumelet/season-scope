@@ -167,7 +167,7 @@ describe('SPA flow', () => {
 
     expect(await screen.findByText('Next: Season 5 · 2027-06-24')).toBeTruthy()
     const trackButton = screen.getByRole('button', {
-      name: 'Track Season 5',
+      name: 'Track show',
     })
     await waitFor(() =>
       expect(trackButton.hasAttribute('disabled')).toBe(false),

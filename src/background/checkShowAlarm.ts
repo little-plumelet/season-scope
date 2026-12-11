@@ -10,7 +10,6 @@ import {
   createRadarBaseline,
   isIsoCalendarDate,
   localCalendarDate,
-  radarIdFor,
   updateRadarFromDiscovery,
 } from '../domain'
 import { TvmazeError, tvmazeClient } from '../providers/tvmaze'
@@ -66,23 +65,26 @@ type PreparedRefresh = {
   today: string
   discovery?: DiscoverySnapshot
   error?: unknown
+  forced: boolean
 }
 
 async function prepareRefresh(
   record: RadarRecord,
   radarId: RadarId,
+  forced: boolean,
 ): Promise<PreparedRefresh> {
-  const checkedAt = new Date().toISOString()
-  const today = localCalendarDate()
+  const checkedOn = new Date()
+  const checkedAt = checkedOn.toISOString()
+  const today = localCalendarDate(checkedOn)
   try {
     const discovery = await tvmazeClient.getDiscoverySnapshot(
       record.show.providerId,
       today,
       checkedAt,
     )
-    return { radarId, checkedAt, today, discovery }
+    return { radarId, checkedAt, today, discovery, forced }
   } catch (error) {
-    return { radarId, checkedAt, today, error }
+    return { radarId, checkedAt, today, error, forced }
   }
 }
 
@@ -101,11 +103,28 @@ async function commitRefresh(
     )
     next = addRadarUpdate(store, prepared.radarId, record, event)
   } else {
-    next = addRadarUpdate(store, prepared.radarId, {
-      ...previous,
-      revision: previous.revision + 1,
-      lastError: errorFor(prepared.error, prepared.checkedAt),
-    })
+    const retryRegularly =
+      prepared.forced &&
+      previous.schemaVersion === 4 &&
+      previous.state === 'PAUSED' &&
+      previous.nextScheduledCheckAt > prepared.checkedAt
+    next = addRadarUpdate(
+      store,
+      prepared.radarId,
+      retryRegularly
+        ? {
+            ...previous,
+            state: 'WAITING_FOR_SEASON',
+            nextScheduledCheckAt: undefined,
+            revision: previous.revision + 1,
+            lastError: errorFor(prepared.error, prepared.checkedAt),
+          }
+        : {
+            ...previous,
+            revision: previous.revision + 1,
+            lastError: errorFor(prepared.error, prepared.checkedAt),
+          },
+    )
   }
   await writeRadarState(next)
   const updateId = `${prepared.radarId}:${next.radars[prepared.radarId].revision}`
@@ -133,15 +152,24 @@ async function forEachWithConcurrency<T>(
   )
 }
 
-async function refreshAll(): Promise<void> {
+async function refreshAll(forced = false): Promise<void> {
   let store = await readRadarState()
-  const entries = Object.entries(store.radars) as Array<[RadarId, RadarRecord]>
+  const now = new Date().toISOString()
+  const entries = (
+    Object.entries(store.radars) as Array<[RadarId, RadarRecord]>
+  ).filter(
+    ([, record]) =>
+      forced ||
+      record.schemaVersion !== 4 ||
+      record.state !== 'PAUSED' ||
+      record.nextScheduledCheckAt <= now,
+  )
   let commitTail = Promise.resolve()
   await forEachWithConcurrency(
     entries,
     MAX_CONCURRENT_REFRESHES,
     async ([id, record]) => {
-      const prepared = await prepareRefresh(record, id)
+      const prepared = await prepareRefresh(record, id, forced)
       const commit = commitTail.then(async () => {
         try {
           store = await commitRefresh(store, prepared)
@@ -222,7 +250,7 @@ async function executeCommand(
   command: RadarCommand,
 ): Promise<RadarCommandResult> {
   if (command.type === 'REFRESH_RADARS') {
-    await refreshAll()
+    await refreshAll(true)
     return { ok: true }
   }
   if (command.type === 'DISMISS_LEGACY_MIGRATION') {
@@ -247,6 +275,8 @@ async function executeCommand(
     return { ok: true }
   }
   if (command.type === 'ADD_RADAR') {
+    const id: RadarId = `tvmaze:${command.discovery.show.providerId}`
+    if (store.radars[id]) return { ok: true, radar: store.radars[id] }
     if (
       command.discovery.state === 'ARCHIVED' &&
       !command.discovery.nextSeason
@@ -257,9 +287,10 @@ async function executeCommand(
         message: 'Ended — no future season listed.',
       }
     }
-    const record = createRadarBaseline(command.discovery)
-    const id = radarIdFor(record)
-    if (store.radars[id]) return { ok: true, radar: store.radars[id] }
+    const record = createRadarBaseline(
+      command.discovery,
+      localCalendarDate(new Date(command.discovery.checkedAt)),
+    )
     if (hasReachedRadarLimit(Object.keys(store.radars).length)) {
       return {
         ok: false,
@@ -307,13 +338,13 @@ export function handleRadarCommand(
 }
 
 export function handleCheckShowAlarm(): Promise<void> {
-  return enqueueMutation(refreshAll)
+  return enqueueMutation(() => refreshAll(false))
 }
 
 export function handleStartup(): Promise<void> {
   return enqueueMutation(async () => {
     await migrateLegacyRadars()
-    await refreshAll()
+    await refreshAll(false)
     await bestEffortBadge(await readRadarState())
   })
 }

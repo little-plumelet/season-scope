@@ -7,7 +7,11 @@ import {
   RouterProvider,
 } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { RadarRecordV3, RadarUpdateItem } from '../../domain'
+import type {
+  RadarRecordV3,
+  RadarRecordV4,
+  RadarUpdateItem,
+} from '../../domain'
 import { SeasonUpdatesView } from './SeasonUpdatesView'
 import { groupUnseenUpdates } from './seasonUpdatesModel'
 
@@ -171,6 +175,62 @@ describe('season updates view', () => {
     ).toBe('/show/1?from=updates')
     fireEvent.click(screen.getByRole('button', { name: 'Mark all as seen' }))
     expect(onAcknowledge).toHaveBeenCalledWith(['tvmaze:1:4'])
+  })
+
+  it('shows current V4 tracking above its historical season event', () => {
+    const current: RadarRecordV4 = {
+      schemaVersion: 4,
+      revision: 5,
+      show: radar.show,
+      initialized: true,
+      checkedAt: '2026-11-24T12:00:00.000Z',
+      lastSuccessfulCheckDate: '2026-11-24',
+      lastStartedSeason: {
+        providerSeasonId: 'season-4',
+        number: 4,
+        premiereDate: '2026-11-20',
+        endDate: null,
+        episodeOrder: null,
+      },
+      targetSeasonNumber: 5,
+      targetSeason: {
+        providerSeasonId: 'season-5',
+        number: 5,
+        premiereDate: null,
+        endDate: null,
+        episodeOrder: null,
+      },
+      state: 'SEASON_LISTED_DATE_TBA',
+    }
+    const update = item(
+      'tvmaze:1:5',
+      {
+        type: 'DATE_FOUND',
+        targetSeasonNumber: 4,
+        premiereDate: '2026-11-20',
+        occurredAt: '2026-11-24T12:00:00.000Z',
+      },
+      '2026-11-24T12:00:00.000Z',
+    )
+    render(
+      <MemoryRouter>
+        <SeasonUpdatesView
+          groups={groupUnseenUpdates(
+            { 'tvmaze:1': current },
+            { [update.id]: update },
+          )}
+          acknowledging={false}
+          error={null}
+          onAcknowledge={vi.fn()}
+          today="2026-11-24"
+        />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Season 5 · date TBA')).toBeTruthy()
+    expect(
+      screen.getByText('Season 4 premiered on November 20, 2026'),
+    ).toBeTruthy()
   })
 
   it('renders past found, today, withdrawn, and caught-up states', () => {

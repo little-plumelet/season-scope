@@ -1,13 +1,13 @@
-import type { RadarRecordV3, RadarUpdateItem } from '../../domain'
+import type { RadarRecord, RadarUpdateItem } from '../../domain'
 
 export type UpdateGroup = {
   radarId: string
-  radar: RadarRecordV3
+  radar: RadarRecord
   updates: RadarUpdateItem[]
 }
 
 export function groupUnseenUpdates(
-  radars: Record<string, RadarRecordV3>,
+  radars: Record<string, RadarRecord>,
   updates: Record<string, RadarUpdateItem>,
 ): UpdateGroup[] {
   const grouped = new Map<string, RadarUpdateItem[]>()

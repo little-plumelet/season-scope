@@ -1,10 +1,7 @@
 import type { ReactNode } from 'react'
-import { seasonTiming, type RadarRecord } from '../../../domain'
+import type { RadarRecord } from '../../../domain'
 import { cx } from '../../utils/cx'
-import {
-  radarTrackingLabel,
-  seasonTimingLabel,
-} from '../../utils/radarStateLabel'
+import { radarStatusLines } from '../../utils/radarStateLabel'
 import { ShowCardPoster } from '../ShowCardPoster'
 import styles from './RadarShowCard.module.css'
 
@@ -19,16 +16,8 @@ export function RadarShowSummary({
   highlightPremiere?: boolean
   children?: ReactNode
 }) {
-  const { show, targetSeason } = radar
-  const timing = targetSeason ? seasonTiming(targetSeason, today) : undefined
-  const timingLabel = targetSeason
-    ? seasonTimingLabel(targetSeason, today)
-    : undefined
-  const showTrackingLabel =
-    !targetSeason ||
-    ((radar.state === 'WAITING_FOR_SEASON' ||
-      radar.state === 'SEASON_LISTED_DATE_TBA') &&
-      timing !== 'DATE_TBA')
+  const { show } = radar
+  const lines = radarStatusLines(radar, today)
 
   return (
     <div className={styles.summary}>
@@ -54,21 +43,19 @@ export function RadarShowSummary({
             Provider season data may be incomplete
           </p>
         ) : null}
-        {timingLabel ? (
+        {lines.seasonLine ? (
           <p
             className={cx(
               styles.detail,
-              timing === 'UPCOMING' &&
+              lines.premiereIsUpcoming &&
                 (highlightPremiere ? 'premiere-date' : styles.currentDate),
             )}
           >
-            {timingLabel}
+            {lines.seasonLine}
           </p>
         ) : null}
-        {showTrackingLabel ? (
-          <p className={styles.detail}>
-            {radarTrackingLabel(radar.state, targetSeason)}
-          </p>
+        {lines.trackingLine ? (
+          <p className={styles.detail}>{lines.trackingLine}</p>
         ) : null}
         {children}
       </div>

@@ -55,7 +55,7 @@ describe('discoverNextSeason', () => {
     expect(result.state).toBe('DATE_FOUND')
   })
 
-  it('selects the lowest-numbered of multiple future seasons', () => {
+  it('selects the highest-numbered of multiple future seasons', () => {
     const result = discoverNextSeason(
       runningShow,
       [season(4, null), season(2, '2025-01-17'), season(3, '2027-02-01')],
@@ -63,7 +63,7 @@ describe('discoverNextSeason', () => {
       checkedAt,
     )
 
-    expect(result.nextSeason?.number).toBe(3)
+    expect(result.nextSeason?.number).toBe(4)
   })
 
   it('treats a premiere today as already started', () => {

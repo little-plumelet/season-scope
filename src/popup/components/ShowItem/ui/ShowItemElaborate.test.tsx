@@ -111,6 +111,33 @@ describe('ShowItemElaborate', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it('keeps an already tracked paused show in the UI', () => {
+    const value = discovery('ARCHIVED', {
+      status: 'ended',
+      lastStartedSeason: season('2026-01-01'),
+    })
+    render(
+      <ShowItemElaborate
+        discovery={value}
+        radar={{
+          schemaVersion: 4,
+          revision: 2,
+          show: value.show,
+          initialized: true,
+          checkedAt: value.checkedAt,
+          lastSuccessfulCheckDate: '2026-11-11',
+          lastStartedSeason: season('2026-01-01'),
+          state: 'PAUSED',
+          nextScheduledCheckAt: '2026-12-11T18:05:00.000Z',
+        }}
+        today="2026-11-11"
+      />,
+    )
+
+    expect(screen.getByText('Show ended')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Already tracked' })).toBeTruthy()
+  })
+
   it('shows an airing season separately when no next season is listed', () => {
     const current = {
       ...season('2026-10-01'),
@@ -127,9 +154,7 @@ describe('ShowItemElaborate', () => {
 
     expect(screen.getByText('Season 3 is airing now')).toBeTruthy()
     expect(screen.getByText('Next season not listed yet')).toBeTruthy()
-    expect(
-      screen.getByRole('button', { name: 'Watch for next season' }),
-    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Track show' })).toBeTruthy()
   })
 
   it('shows current and future seasons on separate lines', () => {
@@ -150,7 +175,7 @@ describe('ShowItemElaborate', () => {
 
     expect(screen.getByText('Season 3 is airing now')).toBeTruthy()
     expect(screen.getByText('Next: Season 4 · 2027-02-01')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Track Season 4' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Track show' })).toBeTruthy()
   })
 
   it('uses a neutral latest label when the end date is unknown', () => {
@@ -207,7 +232,7 @@ describe('ShowItemElaborate', () => {
     vi.mocked(sendRadarCommand).mockResolvedValue({ ok: true })
     render(<ShowItemElaborate discovery={value} today="2026-11-11" />)
 
-    const button = screen.getByRole('button', { name: 'Track Season 3' })
+    const button = screen.getByRole('button', { name: 'Track show' })
     await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false))
     fireEvent.click(button)
 
@@ -236,12 +261,12 @@ describe('ShowItemElaborate', () => {
       .mockResolvedValueOnce({ ok: true })
     render(<ShowItemElaborate discovery={value} today="2026-11-11" />)
 
-    const button = screen.getByRole('button', { name: 'Track Season 3' })
+    const button = screen.getByRole('button', { name: 'Track show' })
     await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false))
     fireEvent.click(button)
 
     expect(await screen.findByText('Could not save this show.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Track Season 3' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Track show' }))
 
     expect(
       await screen.findByRole('button', { name: 'Tracking started' }),
@@ -271,7 +296,7 @@ describe('ShowItemElaborate', () => {
       })
       render(<ShowItemElaborate discovery={value} today="2026-11-11" />)
 
-      const button = screen.getByRole('button', { name: 'Track Season 3' })
+      const button = screen.getByRole('button', { name: 'Track show' })
       if (limited) {
         expect(
           await screen.findByText(/You can track up to 5 shows/),

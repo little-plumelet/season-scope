@@ -1,10 +1,13 @@
 import { comparePremiereTransition } from './comparePremiereTransition'
-import { calculatePinnedTargetState } from './pinnedTarget'
+import { compareCalendarDates, localCalendarDate } from './calendarDate'
 import type {
   DiscoverySnapshot,
   RadarEvent,
   RadarId,
   RadarRecord,
+  RadarRecordV3,
+  RadarRecordV4,
+  RadarSeason,
 } from './types'
 
 export type RadarUpdate = {
@@ -16,19 +19,132 @@ export function radarIdFor(record: Pick<RadarRecord, 'show'>): RadarId {
   return `tvmaze:${record.show.providerId}`
 }
 
-export function createRadarBaseline(discovery: DiscoverySnapshot): RadarRecord {
-  const target = discovery.nextSeason
+function latestSeason(
+  left: RadarSeason | undefined,
+  right: RadarSeason | undefined,
+): RadarSeason | undefined {
+  if (!left) return right
+  if (!right) return left
+  return right.number > left.number ? right : left
+}
+
+function targetState(season: RadarSeason, today: string) {
+  if (season.premiereDate === null) return 'SEASON_LISTED_DATE_TBA' as const
+  const comparison = compareCalendarDates(season.premiereDate, today)
+  if (comparison === 0) return 'PREMIERED' as const
+  return 'DATE_FOUND' as const
+}
+
+function nextCheckAt(checkedAt: string): string {
+  const date = new Date(checkedAt)
+  date.setUTCDate(date.getUTCDate() + 30)
+  return date.toISOString()
+}
+
+function reliable(discovery: DiscoverySnapshot): boolean {
+  return discovery.seasons.some(
+    (season) => Number.isInteger(season.number) && season.number > 0,
+  )
+}
+
+function eventForNewTarget(
+  target: RadarSeason | undefined,
+  occurredAt: string,
+): RadarEvent | undefined {
+  if (!target?.premiereDate) return undefined
   return {
-    schemaVersion: 3,
+    type: 'DATE_FOUND',
+    targetSeasonNumber: target.number,
+    premiereDate: target.premiereDate,
+    occurredAt,
+  }
+}
+
+function higherEvent(
+  left: RadarEvent | undefined,
+  right: RadarEvent | undefined,
+): RadarEvent | undefined {
+  if (!left) return right
+  if (!right) return left
+  return right.targetSeasonNumber > left.targetSeasonNumber ? right : left
+}
+
+function baseV4(
+  previous: RadarRecord,
+  discovery: DiscoverySnapshot,
+  today: string,
+) {
+  let previousStarted: RadarSeason | undefined
+  if (previous.schemaVersion === 4) {
+    previousStarted = previous.lastStartedSeason
+  } else if (
+    previous.state === 'ARCHIVED' &&
+    previous.targetSeason?.premiereDate !== null &&
+    previous.targetSeason?.premiereDate !== undefined &&
+    compareCalendarDates(previous.targetSeason.premiereDate, today) < 0
+  ) {
+    previousStarted = previous.targetSeason
+  }
+  return {
+    schemaVersion: 4 as const,
+    revision: previous.revision + 1,
+    show: discovery.show,
+    initialized: true as const,
+    checkedAt: discovery.checkedAt,
+    lastSuccessfulCheckDate: today,
+    ...(latestSeason(previousStarted, discovery.lastStartedSeason)
+      ? {
+          lastStartedSeason: latestSeason(
+            previousStarted,
+            discovery.lastStartedSeason,
+          ),
+        }
+      : {}),
+  }
+}
+
+export function createRadarBaseline(
+  discovery: DiscoverySnapshot,
+  today = localCalendarDate(new Date(discovery.checkedAt)),
+): RadarRecordV4 {
+  const credible = reliable(discovery)
+  const startedToday =
+    discovery.lastStartedSeason?.premiereDate === today
+      ? discovery.lastStartedSeason
+      : undefined
+  const target = discovery.nextSeason ?? startedToday
+  const common = {
+    schemaVersion: 4 as const,
     revision: 1,
     show: discovery.show,
-    ...(target
-      ? { targetSeasonNumber: target.number, targetSeason: target }
+    initialized: true as const,
+    ...(credible
+      ? {
+          checkedAt: discovery.checkedAt,
+          lastSuccessfulCheckDate: today,
+        }
       : {}),
-    state: discovery.state,
-    initialized: true,
-    checkedAt: discovery.checkedAt,
+    ...(discovery.lastStartedSeason
+      ? { lastStartedSeason: discovery.lastStartedSeason }
+      : {}),
   }
+
+  if (target) {
+    return {
+      ...common,
+      targetSeasonNumber: target.number,
+      targetSeason: target,
+      state: target === startedToday ? 'PREMIERED' : targetState(target, today),
+    }
+  }
+  if (credible && discovery.show.status === 'ended') {
+    return {
+      ...common,
+      state: 'PAUSED',
+      nextScheduledCheckAt: nextCheckAt(discovery.checkedAt),
+    }
+  }
+  return { ...common, state: 'WAITING_FOR_SEASON' }
 }
 
 export function updateRadarFromDiscovery(
@@ -36,68 +152,143 @@ export function updateRadarFromDiscovery(
   discovery: DiscoverySnapshot,
   today: string,
 ): RadarUpdate {
-  const nextRevision = previous.revision + 1
-
-  // An empty response is not evidence that a previously listed season or its
-  // date was withdrawn. Keep the last known target until a complete refresh.
-  if (discovery.seasons.length === 0 && previous.targetSeason) {
+  if (!reliable(discovery)) {
     return {
       record: {
         ...previous,
-        revision: nextRevision,
-        show: discovery.show,
+        revision: previous.revision + 1,
         providerDataWarning: true,
       },
     }
   }
 
-  let targetSeasonNumber = previous.targetSeasonNumber
-  let targetSeason = previous.targetSeason
-  let state = discovery.state
-  let needsReview = false
-  let providerDataWarning = false
+  const common = baseV4(previous, discovery, today)
+  const previousTarget = previous.targetSeason
+  const pinned = previousTarget
+    ? discovery.seasons.find(
+        (season) => season.number === previous.targetSeasonNumber,
+      )
+    : undefined
+  const previousConfirmed =
+    previousTarget?.premiereDate !== null &&
+    previousTarget?.premiereDate !== undefined &&
+    compareCalendarDates(previousTarget.premiereDate, today) < 0 &&
+    (previous.state === 'PREMIERED' ||
+      (previous as RadarRecordV3).state === 'ARCHIVED')
+  const laterListed = previousTarget
+    ? discovery.seasons.some((season) => season.number > previousTarget.number)
+    : false
 
-  if (targetSeasonNumber === undefined && discovery.nextSeason) {
-    targetSeasonNumber = discovery.nextSeason.number
-    targetSeason = discovery.nextSeason
-  } else if (targetSeasonNumber !== undefined) {
-    const pinned = calculatePinnedTargetState(
-      targetSeasonNumber,
-      discovery,
-      today,
+  if (previousTarget && !pinned && !(previousConfirmed && laterListed)) {
+    const replacementListed =
+      discovery.nextSeason !== undefined &&
+      discovery.nextSeason.number !== previousTarget.number
+    return {
+      record: {
+        ...previous,
+        revision: previous.revision + 1,
+        providerDataWarning: true,
+        ...(replacementListed && !previousConfirmed
+          ? { needsReview: true }
+          : {}),
+      },
+    }
+  }
+
+  let lastStarted = common.lastStartedSeason
+  let event: RadarEvent | undefined
+  let target: RadarSeason | undefined
+
+  if (previousTarget && pinned) {
+    event = comparePremiereTransition(
+      previousTarget.number,
+      previousTarget,
+      pinned,
+      { initialized: previous.initialized, occurredAt: discovery.checkedAt },
     )
-    targetSeason = pinned.targetSeason
-    state = pinned.state
-    needsReview = pinned.needsReview
-    providerDataWarning = pinned.providerDataWarning
+    if (
+      pinned.premiereDate === null ||
+      compareCalendarDates(pinned.premiereDate, today) >= 0
+    ) {
+      target = pinned
+    } else {
+      lastStarted = latestSeason(lastStarted, pinned)
+    }
+  } else if (previousTarget && previousConfirmed) {
+    lastStarted = latestSeason(lastStarted, previousTarget)
   }
 
-  const event =
-    targetSeasonNumber === undefined || needsReview
-      ? undefined
-      : comparePremiereTransition(
-          targetSeasonNumber,
-          previous.targetSeason,
-          targetSeason,
-          {
-            initialized: previous.initialized,
-            occurredAt: discovery.checkedAt,
-          },
+  const previousSuccessfulDate =
+    previous.schemaVersion === 4 ? previous.lastSuccessfulCheckDate : undefined
+  const newlyStarted = discovery.lastStartedSeason
+  if (!previousTarget && newlyStarted) {
+    lastStarted = latestSeason(lastStarted, newlyStarted)
+    if (
+      previousSuccessfulDate &&
+      newlyStarted.number >
+        (previous.schemaVersion === 4
+          ? (previous.lastStartedSeason?.number ?? 0)
+          : 0) &&
+      newlyStarted.premiereDate &&
+      compareCalendarDates(newlyStarted.premiereDate, previousSuccessfulDate) >=
+        0
+    ) {
+      event = eventForNewTarget(newlyStarted, discovery.checkedAt)
+    }
+    if (newlyStarted.premiereDate === today) target = newlyStarted
+  }
+
+  if (!target) {
+    const candidate = discovery.seasons
+      .filter(
+        (season) =>
+          season.number > (lastStarted?.number ?? 0) &&
+          (season.premiereDate === null ||
+            compareCalendarDates(season.premiereDate, today) > 0),
+      )
+      .at(-1)
+    if (candidate) {
+      target = candidate
+      if (!previousTarget || candidate.number !== previousTarget.number) {
+        event = higherEvent(
+          event,
+          eventForNewTarget(candidate, discovery.checkedAt),
         )
-
-  return {
-    record: {
-      schemaVersion: 3,
-      revision: nextRevision,
-      show: discovery.show,
-      ...(targetSeasonNumber !== undefined ? { targetSeasonNumber } : {}),
-      ...(targetSeason ? { targetSeason } : {}),
-      state,
-      initialized: true,
-      checkedAt: discovery.checkedAt,
-      ...(needsReview ? { needsReview: true } : {}),
-      ...(providerDataWarning ? { providerDataWarning: true } : {}),
-    },
-    ...(event ? { event } : {}),
+      }
+    }
   }
+
+  const withStarted = {
+    ...common,
+    ...(lastStarted ? { lastStartedSeason: lastStarted } : {}),
+  }
+  let record: RadarRecordV4
+  if (target) {
+    record = {
+      ...withStarted,
+      targetSeasonNumber: target.number,
+      targetSeason: target,
+      state: targetState(target, today),
+    }
+  } else if (discovery.show.status === 'ended') {
+    record = {
+      ...withStarted,
+      state: 'PAUSED',
+      nextScheduledCheckAt: nextCheckAt(discovery.checkedAt),
+    }
+  } else if (
+    previous.schemaVersion === 4 &&
+    previous.state === 'PAUSED' &&
+    discovery.show.status === 'unknown'
+  ) {
+    record = {
+      ...withStarted,
+      show: previous.show,
+      state: 'PAUSED',
+      nextScheduledCheckAt: previous.nextScheduledCheckAt,
+    }
+  } else {
+    record = { ...withStarted, state: 'WAITING_FOR_SEASON' }
+  }
+  return { record, ...(event ? { event } : {}) }
 }

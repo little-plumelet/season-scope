@@ -39,6 +39,13 @@ export type RadarState =
   | 'PREMIERED'
   | 'ARCHIVED'
 
+export type RadarStateV4 =
+  | 'WAITING_FOR_SEASON'
+  | 'SEASON_LISTED_DATE_TBA'
+  | 'DATE_FOUND'
+  | 'PREMIERED'
+  | 'PAUSED'
+
 export type DiscoverySnapshot = {
   show: RadarShow
   seasons: RadarSeason[]
@@ -83,7 +90,7 @@ export type RadarEvent =
       previousPremiereDate: string
     })
 
-export type RadarRecord = {
+export type RadarRecordV3 = {
   schemaVersion: 3
   revision: number
   show: RadarShow
@@ -99,7 +106,44 @@ export type RadarRecord = {
 
 export type RadarId = `tvmaze:${string}`
 
-export type RadarRecordV3 = RadarRecord
+type RadarRecordV4Base = {
+  schemaVersion: 4
+  revision: number
+  show: RadarShow
+  initialized: true
+  checkedAt?: string
+  lastSuccessfulCheckDate?: string
+  lastStartedSeason?: RadarSeason
+  lastError?: RadarCheckError
+  needsReview?: boolean
+  providerDataWarning?: boolean
+}
+
+type RadarRecordV4WithoutTarget = RadarRecordV4Base & {
+  targetSeasonNumber?: never
+  targetSeason?: never
+}
+
+type RadarRecordV4WithTarget = RadarRecordV4Base & {
+  targetSeasonNumber: number
+  targetSeason: RadarSeason
+}
+
+export type RadarRecordV4 =
+  | (RadarRecordV4WithoutTarget & {
+      state: 'WAITING_FOR_SEASON'
+      nextScheduledCheckAt?: never
+    })
+  | (RadarRecordV4WithTarget & {
+      state: 'SEASON_LISTED_DATE_TBA' | 'DATE_FOUND' | 'PREMIERED'
+      nextScheduledCheckAt?: never
+    })
+  | (RadarRecordV4WithoutTarget & {
+      state: 'PAUSED'
+      nextScheduledCheckAt: string
+    })
+
+export type RadarRecord = RadarRecordV3 | RadarRecordV4
 
 export type RadarUpdateItem = {
   id: string
@@ -112,6 +156,6 @@ export type RadarUpdateItem = {
 
 export type RadarStateStore = {
   schemaVersion: 1
-  radars: Record<string, RadarRecordV3>
+  radars: Record<string, RadarRecord>
   updates: Record<string, RadarUpdateItem>
 }
