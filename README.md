@@ -1,6 +1,6 @@
 # seasonScope
 
-A free, local Chrome extension that tracks one explicitly selected future season per TV show. It uses TVmaze season records, stores Radars and update history in the current Chrome profile, and shows a toolbar badge when a pinned season's exact premiere date is found, changed, or withdrawn.
+A free, local Chrome extension that tracks upcoming seasons of your shows. After a premiere, it looks for the next season automatically. It uses TVmaze season records, stores Radars and update history in the current Chrome profile, and shows a toolbar badge when a tracked premiere date is found, changed, or withdrawn.
 
 ## Development
 
@@ -54,8 +54,7 @@ The toolbar action opens the responsive full-page SPA in a dedicated tab, or
 focuses its existing tab. The SPA searches TVmaze, inspects the next
 provider-listed season, creates a Radar, refreshes it, and removes it. Periodic
 checks require the local Chrome profile to be running or available to Chrome's
-extension scheduler. See the [tracking behavior specification](docs/tracking-behavior-spec.md)
-for product behavior and the [privacy policy](docs/privacy-policy.md) for how
+extension scheduler. See the [privacy policy](docs/privacy-policy.md) for how
 the extension handles data.
 
 ## Architecture
@@ -85,9 +84,7 @@ Show metadata and images are provided by [TVmaze](https://www.tvmaze.com). Use o
 
 ## Current release limits
 
-- No more than five active Radars may be tracked at once in the approved next
-  release; UI and background enforcement are specified in
-  `docs/tracking-behavior-spec.md`.
+- The free release supports up to five tracked shows at a time.
 - Only exact `YYYY-MM-DD` season premiere dates are tracked.
 - Episodes, production status, rumors, partial dates, trailers, and renewal inference are not signals.
 - Update checks are best effort and depend on Chrome's extension scheduler. New events persist locally until the user explicitly marks them as seen.
