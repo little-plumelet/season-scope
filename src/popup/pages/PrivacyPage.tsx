@@ -16,10 +16,10 @@ export function PrivacyPage() {
       </p>
       <p>
         Search terms are not retained by the extension. When you track a show,
-        its TVmaze metadata, selected season, check status, update history, and
-        seen state are stored only in this Chrome profile. Remove a tracked show
-        to delete that record, or uninstall the extension to remove all
-        extension data.
+        its TVmaze metadata, season tracking state, check status, update
+        history, and seen state are stored only in this Chrome profile. Remove a
+        tracked show to delete that record, or uninstall the extension to remove
+        all extension data.
       </p>
       <p>
         The extension does not sell data, use it for advertising, or allow the

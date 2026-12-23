@@ -1,17 +1,17 @@
 # seasonScope privacy policy
 
-Effective date: 2026-11-16.
+Effective date: 2026-12-23.
 
-seasonScope has one purpose: track the premiere date of the future TV
-season explicitly selected by the user and show a local badge and in-app update
-when that date is found, changed, or withdrawn.
+seasonScope tracks upcoming season premiere dates for TV shows you follow. It
+shows a local badge and an in-app update when an exact date is added, changed,
+or withdrawn. After a premiere, it looks for the next season of the same show.
 
 ## Data handled by the extension
 
 - A search term is sent directly from the user's browser to the TVmaze public
   API over HTTPS. The extension does not retain the search term.
-- When the user creates a Radar, the extension stores the selected show's
-  TVmaze metadata, the selected season and premiere date, check status and
+- When you track a show, the extension stores its TVmaze metadata, season
+  tracking state (including season numbers and premiere dates), check status and
   time, migration status, update history, and seen state in
   `chrome.storage.local` in that Chrome profile.
 - Poster images are requested directly from TVmaze's HTTPS image host.
@@ -24,9 +24,11 @@ read the locally stored Radar data. Data is not sold or used for advertising.
 
 ## Sharing and retention
 
-Searches and show checks are shared only with TVmaze because that is necessary
-to provide the extension's single purpose. TVmaze's own terms and privacy
-practices apply to those requests. No Radar data is sent to the developer.
+Search terms and TVmaze show IDs are sent to TVmaze for searches and show
+checks. If older watchlist records exist, the extension sends their show titles
+to TVmaze to match them during migration. TVmaze's own terms and privacy
+practices apply to those requests and to poster requests. No Radar data is sent
+to the developer.
 
 A Radar remains in the Chrome profile until the user removes it. The user can
 remove individual Radars in the extension. Uninstalling the extension or

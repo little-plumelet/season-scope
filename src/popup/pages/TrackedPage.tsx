@@ -264,7 +264,7 @@ export function TrackedPage() {
         <div>
           <p className="eyebrow">Your watchlist</p>
           <h1>Tracked {formatTrackedCount(entries.length)}</h1>
-          <p>Each tracked show follows one selected future season.</p>
+          <p>After each premiere, seasonScope looks for the next season.</p>
         </div>
         <button
           className={styles.refreshButton}
