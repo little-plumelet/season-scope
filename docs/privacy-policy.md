@@ -36,9 +36,9 @@ clearing its local extension storage removes all locally stored extension data.
 
 ## Security
 
-All provider and image requests use HTTPS. The extension requests only the
-Chrome storage and alarms permissions and access to the two
-documented TVmaze origins.
+All provider and image requests use HTTPS. The extension requests the Chrome
+storage and alarms permissions. It uses TVmaze's public API with CORS and
+loads posters from TVmaze's image host.
 
 ## Contact and changes
 

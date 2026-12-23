@@ -17,10 +17,6 @@ if (manifest.name !== expectedName) {
   throw new Error(`Expected ${expectedName} in ${output}/manifest.json.`)
 }
 const expectedPermissions = ['storage', 'alarms']
-const expectedOrigins = [
-  'https://api.tvmaze.com/*',
-  'https://static.tvmaze.com/*',
-]
 
 if (
   JSON.stringify(manifest.permissions) !== JSON.stringify(expectedPermissions)
@@ -30,7 +26,8 @@ if (
   )
 }
 if (
-  JSON.stringify(manifest.host_permissions) !== JSON.stringify(expectedOrigins)
+  Object.hasOwn(manifest, 'host_permissions') ||
+  Object.hasOwn(manifest, 'optional_host_permissions')
 ) {
   throw new Error('The built manifest contains unexpected host permissions.')
 }

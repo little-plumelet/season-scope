@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import manifest from '../manifest.json'
 
 describe('extension manifest', () => {
-  it('declares only the runtime capabilities and TVmaze origins in use', () => {
+  it('declares only the runtime capabilities without host access grants', () => {
     expect(manifest.background).toEqual({
       service_worker: 'src/background/index.ts',
       type: 'module',
@@ -21,9 +21,7 @@ describe('extension manifest', () => {
       128: 'icon-128.png',
     })
     expect(manifest.permissions).toEqual(['storage', 'alarms'])
-    expect(manifest.host_permissions).toEqual([
-      'https://api.tvmaze.com/*',
-      'https://static.tvmaze.com/*',
-    ])
+    expect(manifest).not.toHaveProperty('host_permissions')
+    expect(manifest).not.toHaveProperty('optional_host_permissions')
   })
 })
