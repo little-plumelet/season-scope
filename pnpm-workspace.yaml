@@ -3,6 +3,8 @@ allowBuilds:
   # platform-specific binary. Keep the allowlist deliberately narrow.
   esbuild: true
 overrides:
-  'cross-spawn@7.0.6': 7.1.0
+  'cross-spawn@7.0.6': 7.1.1
   'ws@8.22.2': 8.23.0
-  'minimatch@10.2.6': 11.0.8
+  'minimatch@10.2.6': 11.0.10
+  # CRXJS still requests parser 7. Parser 9 pulls in the patched selector stack.
+  '@crxjs/vite-plugin>node-html-parser': 9.0.22
