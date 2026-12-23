@@ -52,6 +52,9 @@ if (imagePolicy !== "img-src 'self' https://static.tvmaze.com") {
 if (!existsSync(join(distDirectory, 'index.html'))) {
   throw new Error('The SPA entry page is missing from the production artifact.')
 }
+if (!existsSync(join(distDirectory, 'THIRD-PARTY-LICENSES.md'))) {
+  throw new Error('The dependency licenses are missing from the build.')
+}
 if (manifest.background?.service_worker !== 'service-worker-loader.js') {
   throw new Error(
     'The built manifest does not point to the bundled service worker.',

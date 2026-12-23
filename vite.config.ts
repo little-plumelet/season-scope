@@ -22,6 +22,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [crx({ manifest: extensionManifest })],
     build: {
       outDir: command === 'serve' ? 'dist-dev' : buildOutDir,
+      license: { fileName: 'THIRD-PARTY-LICENSES.md' },
       rollupOptions: {
         // The action no longer declares a popup, so CRX cannot infer the app page.
         // Keep the full-page SPA as an explicit extension build entry.
