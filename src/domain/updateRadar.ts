@@ -1,5 +1,6 @@
 import { comparePremiereTransition } from './comparePremiereTransition'
 import { compareCalendarDates, localCalendarDate } from './calendarDate'
+import { findNextSeason } from './discoverNextSeason'
 import type {
   DiscoverySnapshot,
   RadarEvent,
@@ -178,17 +179,28 @@ export function updateRadarFromDiscovery(
   const laterListed = previousTarget
     ? discovery.seasons.some((season) => season.number > previousTarget.number)
     : false
+  const keepPinnedForToday =
+    pinned !== undefined &&
+    (pinned.premiereDate === null ||
+      compareCalendarDates(pinned.premiereDate, today) >= 0)
+  const conflictingSeasonOrder =
+    keepPinnedForToday &&
+    common.lastStartedSeason !== undefined &&
+    common.lastStartedSeason.number > pinned.number
 
-  if (previousTarget && !pinned && !(previousConfirmed && laterListed)) {
+  if (
+    conflictingSeasonOrder ||
+    (previousTarget && !pinned && !(previousConfirmed && laterListed))
+  ) {
     const replacementListed =
       discovery.nextSeason !== undefined &&
-      discovery.nextSeason.number !== previousTarget.number
+      discovery.nextSeason.number !== previousTarget?.number
     return {
       record: {
         ...previous,
         revision: previous.revision + 1,
         providerDataWarning: true,
-        ...(replacementListed && !previousConfirmed
+        ...(conflictingSeasonOrder || (replacementListed && !previousConfirmed)
           ? { needsReview: true }
           : {}),
       },
@@ -206,10 +218,7 @@ export function updateRadarFromDiscovery(
       pinned,
       { initialized: previous.initialized, occurredAt: discovery.checkedAt },
     )
-    if (
-      pinned.premiereDate === null ||
-      compareCalendarDates(pinned.premiereDate, today) >= 0
-    ) {
+    if (keepPinnedForToday) {
       target = pinned
     } else {
       lastStarted = latestSeason(lastStarted, pinned)
@@ -239,14 +248,11 @@ export function updateRadarFromDiscovery(
   }
 
   if (!target) {
-    const candidate = discovery.seasons
-      .filter(
-        (season) =>
-          season.number > (lastStarted?.number ?? 0) &&
-          (season.premiereDate === null ||
-            compareCalendarDates(season.premiereDate, today) > 0),
-      )
-      .at(-1)
+    const candidate = findNextSeason(
+      discovery.seasons,
+      lastStarted?.number ?? 0,
+      today,
+    )
     if (candidate) {
       target = candidate
       if (!previousTarget || candidate.number !== previousTarget.number) {

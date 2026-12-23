@@ -10,6 +10,26 @@ function isEligibleSeason(season: RadarSeason): boolean {
   return Number.isInteger(season.number) && season.number > 0
 }
 
+export function findNextSeason(
+  seasons: readonly RadarSeason[],
+  lastStartedNumber: number,
+  today: string,
+): RadarSeason | undefined {
+  let next: RadarSeason | undefined
+  for (const season of seasons) {
+    if (
+      isEligibleSeason(season) &&
+      season.number > lastStartedNumber &&
+      (!next || season.number < next.number) &&
+      (season.premiereDate === null ||
+        compareCalendarDates(season.premiereDate, today) > 0)
+    ) {
+      next = season
+    }
+  }
+  return next
+}
+
 function stateForCandidate(
   show: RadarShow,
   candidate: RadarSeason | undefined,
@@ -44,15 +64,11 @@ export function discoverNextSeason(
       compareCalendarDates(season.premiereDate, today) <= 0,
   )
   const lastStartedSeason = startedSeasons.at(-1)
-  const lastStartedNumber = lastStartedSeason?.number ?? 0
-  const nextSeason = eligibleSeasons
-    .filter(
-      (season) =>
-        season.number > lastStartedNumber &&
-        (season.premiereDate === null ||
-          compareCalendarDates(season.premiereDate, today) > 0),
-    )
-    .at(-1)
+  const nextSeason = findNextSeason(
+    eligibleSeasons,
+    lastStartedSeason?.number ?? 0,
+    today,
+  )
 
   return {
     show,

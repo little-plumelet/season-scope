@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { isRadarRecordV4 } from '../../storage/radarStateRepository'
 import { discoverNextSeason } from '../discoverNextSeason'
 import { createRadarBaseline, updateRadarFromDiscovery } from '../updateRadar'
 import type {
@@ -72,11 +73,15 @@ describe('Radar lifecycle updates', () => {
     expect(result.event?.type).toBe('DATE_FOUND')
   })
 
-  it('pins a newly listed TBA target without notifying', () => {
+  it('pins the first newly listed TBA target ahead of a dated later season', () => {
     const previous = createRadarBaseline(discovery([season(1, '2020-01-01')]))
     const result = updateRadarFromDiscovery(
       previous,
-      discovery([season(1, '2020-01-01'), season(2, null)]),
+      discovery([
+        season(1, '2020-01-01'),
+        season(2, null),
+        season(3, '2027-01-01'),
+      ]),
       '2026-11-11',
     )
     expect(result.record.targetSeasonNumber).toBe(2)
@@ -84,13 +89,13 @@ describe('Radar lifecycle updates', () => {
     expect(result.event).toBeUndefined()
   })
 
-  it('moves to a later season after the pinned target premieres', () => {
+  it('moves to the first later season after the pinned target premieres', () => {
     const previous = createRadarBaseline(
       discovery([season(1, '2020-01-01'), season(2, '2027-01-01')]),
     )
     const nextDiscovery = discoverNextSeason(
       show,
-      [season(2, '2027-01-01'), season(3, null)],
+      [season(2, '2027-01-01'), season(3, null), season(4, '2028-01-01')],
       '2027-01-02',
       '2027-01-02T12:00:00.000Z',
     )
@@ -106,6 +111,47 @@ describe('Radar lifecycle updates', () => {
         ? result.record.lastStartedSeason?.number
         : undefined,
     ).toBe(2)
+    expect(result.event).toBeUndefined()
+  })
+
+  it.each([2, 3])(
+    'keeps season %i pinned when both seasons are listed',
+    (number) => {
+      const previous = createRadarBaseline(
+        discovery([season(1, '2020-01-01'), season(number, null)]),
+      )
+      const result = updateRadarFromDiscovery(
+        previous,
+        discovery([season(1, '2020-01-01'), season(2, null), season(3, null)]),
+        '2026-11-11',
+      )
+
+      expect(result.record.targetSeasonNumber).toBe(number)
+      expect(result.event).toBeUndefined()
+    },
+  )
+
+  it('preserves a valid pinned snapshot when a higher season premieres first', () => {
+    const previous = createRadarBaseline(
+      discovery([season(1, '2020-01-01'), season(2, null)]),
+    )
+    const result = updateRadarFromDiscovery(
+      previous,
+      discovery([
+        season(1, '2020-01-01'),
+        season(2, null),
+        season(3, '2026-11-10'),
+      ]),
+      '2026-11-11',
+    )
+
+    expect(result.record).toMatchObject({
+      targetSeasonNumber: 2,
+      lastStartedSeason: { number: 1 },
+      providerDataWarning: true,
+      needsReview: true,
+    })
+    expect(isRadarRecordV4(result.record)).toBe(true)
     expect(result.event).toBeUndefined()
   })
 
