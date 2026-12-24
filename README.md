@@ -24,7 +24,19 @@ pnpm build
 
 - Load `dist-qa` for a QA build with unlimited tracked shows.
 - Run `pnpm test`, `pnpm lint`, and `pnpm format:check` to check changes.
-- Run `pnpm build:release` to build, verify, and archive both variants.
+- Run `pnpm build:release` to build and verify `dist` and `dist-qa`.
+
+## Chrome Web Store releases
+
+1. Set the version in `manifest.json` and run `pnpm build:release`. Keep the
+   same manifest version across candidates for the first submission and bump
+   it for updates to a published release.
+2. Package the contents of `dist` in a fresh ZIP so `manifest.json` is at the
+   root. Test that exact ZIP and verify its SHA-256 and extracted contents
+   against `dist`. Use `dist-qa` for unpacked QA.
+3. Keep only the ZIP selected for submission in `releases/`. Remove obsolete
+   candidates, unpacked copies, and QA archives. After the Dashboard confirms
+   submission for publication, add an entry to [release-versions.md](release-versions.md).
 
 [Privacy policy](docs/privacy-policy.md) · Show data and posters by
 [TVmaze](https://www.tvmaze.com) under its [API licensing terms](https://www.tvmaze.com/api#licensing).
