@@ -32,6 +32,8 @@
   --focus-ring: #ffbe62;
   --accent: #f2a63b;
   --accent-strong: #ffbd60;
+  --on-accent: #1b1308;
+  --link-hover: #ffd092;
   --container-wide: 90rem;
   --container-detail: 64rem;
   --container-reading: 50rem;
@@ -107,7 +109,7 @@ a {
   text-underline-offset: 0.2em;
 }
 a:hover {
-  color: #ffd092;
+  color: var(--link-hover);
 }
 .button-link {
   text-decoration: none;
@@ -305,8 +307,10 @@ h3 {
     --text-muted: #626960;
     --text-danger: #a23f22;
     --focus-ring: #8d5100;
-    --accent: #a85e00;
+    --accent: #954f00;
     --accent-strong: #884b00;
+    --on-accent: #fffaf0;
+    --link-hover: #6b3900;
     color-scheme: light;
   }
   body {
