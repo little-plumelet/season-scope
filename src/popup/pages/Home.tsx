@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { formatTrackedCount } from '../../application/radarPolicy'
 import type { RadarRecord, RadarShow } from '../../domain'
 import { readRadarState } from '../../storage/radarStateRepository'
+import { RadarVisual } from '../components/RadarVisual/RadarVisual'
 import { SearchBar } from '../components/SearchBar'
 import { ShowsList } from '../components/ShowsList'
 import styles from './Home.module.css'
@@ -73,10 +74,7 @@ export function Home() {
             you choose to track it.
           </p>
         </div>
-        <div className={styles.radarVisual} aria-hidden="true">
-          <div className={styles.orbit}>
-            <span />
-          </div>
+        <RadarVisual>
           <div className={styles.signalCard}>
             <small>UPCOMING SIGNAL</small>
             <strong>{tracked[0]?.show.title ?? 'The next chapter'}</strong>
@@ -84,7 +82,7 @@ export function Home() {
               {tracked[0]?.targetSeason?.premiereDate ?? 'Date watch active'}
             </span>
           </div>
-        </div>
+        </RadarVisual>
       </section>
       <section
         ref={resultsAreaRef}

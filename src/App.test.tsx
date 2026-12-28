@@ -228,9 +228,15 @@ describe('SPA flow', () => {
     render(<App />)
 
     fireEvent.click(screen.getByRole('link', { name: 'About' }))
-    expect(await screen.findByRole('heading', { name: 'About' })).toBeTruthy()
     expect(
-      screen.getByRole('heading', { name: 'Pin seasonScope to see updates' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Keep track of upcoming seasons.',
+      }),
+    ).toBeTruthy()
+    expect(screen.getByText(/Follow up to 5 shows/)).toBeTruthy()
+    expect(
+      screen.getByRole('heading', { name: 'Pin seasonScope to your toolbar' }),
     ).toBeTruthy()
     expect(screen.getByText('Extensions', { exact: true })).toBeTruthy()
     expect(screen.getByText('pin icon', { exact: true })).toBeTruthy()

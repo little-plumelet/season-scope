@@ -65,79 +65,6 @@
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
-.radarVisual {
-  position: relative;
-  aspect-ratio: 1;
-  width: min(100%, 440px);
-  justify-self: center;
-  display: grid;
-  place-items: center;
-}
-.radarVisual::before {
-  content: '';
-  position: absolute;
-  inset: 8%;
-  border: 1px solid var(--border-subtle);
-  border-radius: 50%;
-  background: repeating-radial-gradient(
-    circle,
-    transparent 0 20%,
-    color-mix(in srgb, var(--border-subtle) 55%, transparent) 20.2% 20.5%
-  );
-}
-.radarVisual::after {
-  content: '';
-  position: absolute;
-  inset: 1%;
-  border-radius: 50%;
-  background: conic-gradient(
-    from -32deg,
-    color-mix(in srgb, var(--accent) 18%, transparent) 0deg,
-    color-mix(in srgb, var(--accent) 7%, transparent) 32deg,
-    transparent 32deg 360deg
-  );
-  -webkit-mask-image: radial-gradient(
-    circle closest-side,
-    #000 0 82%,
-    transparent 100%
-  );
-  mask-image: radial-gradient(
-    circle closest-side,
-    #000 0 82%,
-    transparent 100%
-  );
-  transform-origin: center;
-  animation: scan 9s linear infinite;
-}
-.orbit {
-  position: absolute;
-  inset: 22%;
-  border: 1px solid var(--border-subtle);
-  border-radius: 50%;
-}
-.orbit::before,
-.orbit::after,
-.orbit span {
-  content: '';
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 16px var(--accent);
-}
-.orbit::before {
-  top: 9%;
-  left: 18%;
-}
-.orbit::after {
-  right: 4%;
-  bottom: 32%;
-}
-.orbit span {
-  left: 23%;
-  bottom: 3%;
-}
 .signalCard {
   z-index: 2;
   position: absolute;
@@ -297,18 +224,10 @@
     ),
     var(--surface-1) !important;
 }
-@keyframes scan {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @media (max-width: 899px) {
   .hero {
     grid-template-columns: 1fr;
     min-height: auto;
-  }
-  .radarVisual {
-    width: min(78vw, 390px);
   }
   .steps ol {
     grid-template-columns: 1fr;
@@ -338,9 +257,6 @@
   }
   .hero {
     gap: 1.5rem;
-  }
-  .radarVisual {
-    width: min(92vw, 340px);
   }
   .trackedSummary {
     align-items: flex-start;
