@@ -1,7 +1,43 @@
 import { Link } from 'react-router-dom'
 import { MAX_TRACKED_RADARS } from '../../application/radarPolicy'
 import { RadarVisual } from '../components/RadarVisual/RadarVisual'
+import { useToolbarPin } from '../hooks/useToolbarPin'
 import styles from './AboutPage.module.css'
+
+function ToolbarPinNotice() {
+  const pinned = useToolbarPin()
+
+  return (
+    <div className={styles.pinStatus} role="status" aria-atomic="true">
+      {pinned ? (
+        <p className={styles.pinned}>
+          <span aria-hidden="true">✓</span> Pinned to the toolbar
+        </p>
+      ) : (
+        <section className={styles.pinHelp} aria-labelledby="pin-help-title">
+          <h2 id="pin-help-title">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M8 3h8m-7 0v7l-4 4v1h14v-1l-4-4V3m-3 12v7" />
+            </svg>
+            Pin to see toolbar alerts
+          </h2>
+          <p>
+            Open <strong>Extensions</strong> (puzzle icon). Click the{' '}
+            <strong>pin icon</strong> next to seasonScope.
+          </p>
+        </section>
+      )}
+    </div>
+  )
+}
 
 export function AboutPage() {
   return (
@@ -15,9 +51,9 @@ export function AboutPage() {
           <p className={styles.lede}>
             Follow{' '}
             {import.meta.env.MODE !== 'qa' && `up to ${MAX_TRACKED_RADARS} `}
-            shows. Get updates when a premiere date is announced, changed or
-            withdrawn.
+            shows for season premiere updates.
           </p>
+          <ToolbarPinNotice />
           <Link
             className={`button-link standard-action accent-action ${styles.searchLink}`}
             to="/"
@@ -28,27 +64,6 @@ export function AboutPage() {
         </div>
         <RadarVisual className={styles.radar} />
       </div>
-      <section className={styles.pinHelp} aria-labelledby="pin-help-title">
-        <h2 id="pin-help-title">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M8 3h8m-7 0v7l-4 4v1h14v-1l-4-4V3m-3 12v7" />
-          </svg>
-          Pin seasonScope to your toolbar
-        </h2>
-        <p>
-          Open Chrome’s <strong>Extensions</strong> menu (the puzzle icon) and
-          click the <strong>pin icon</strong> next to seasonScope. The badge
-          counts shows with unread updates.
-        </p>
-      </section>
       <div className={styles.details}>
         <p>
           Show data and images provided by{' '}

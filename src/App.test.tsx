@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -224,6 +225,49 @@ describe('SPA flow', () => {
     expect(window.location.hash).toBe('#/')
   })
 
+  it('updates pin instructions in place and ignores a stale settings read', async () => {
+    window.location.hash = '#/about'
+    const initial = Promise.resolve({ isOnToolbar: false })
+    const addListener =
+      vi.fn<typeof chrome.action.onUserSettingsChanged.addListener>()
+    const removeListener = vi.fn()
+    Object.assign(chrome.action, {
+      getUserSettings: () => initial,
+      onUserSettingsChanged: { addListener, removeListener },
+    })
+    render(<App />)
+    const notify = addListener.mock.calls[0][0]
+    const status = screen.getByRole('status')
+    const search = screen.getByRole('link', { name: 'Search shows' })
+    expect(
+      status.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    await act(async () => {
+      notify({ isOnToolbar: true })
+      await initial
+    })
+    expect(status.textContent).toContain('Pinned to the toolbar')
+    expect(screen.queryByText('pin icon')).toBeNull()
+    act(() => notify({ isOnToolbar: false }))
+    expect(screen.getByText('pin icon')).toBeTruthy()
+    fireEvent.click(search)
+    expect(removeListener).toHaveBeenCalledWith(notify)
+  })
+
+  it('reads the initial pin state and falls back to instructions if a focus refresh fails', async () => {
+    window.location.hash = '#/about'
+    const getUserSettings = vi
+      .fn()
+      .mockResolvedValueOnce({ isOnToolbar: true })
+      .mockRejectedValueOnce(new Error('Settings unavailable'))
+    Object.assign(chrome.action, { getUserSettings })
+    render(<App />)
+    expect(await screen.findByText(/Pinned to the toolbar/)).toBeTruthy()
+    fireEvent.focus(window)
+    expect(await screen.findByText('pin icon')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Search shows' })).toBeTruthy()
+  })
+
   it('exposes attribution, licensing, and privacy routes', async () => {
     render(<App />)
 
@@ -236,7 +280,7 @@ describe('SPA flow', () => {
     ).toBeTruthy()
     expect(screen.getByText(/Follow up to 5 shows/)).toBeTruthy()
     expect(
-      screen.getByRole('heading', { name: 'Pin seasonScope to your toolbar' }),
+      screen.getByRole('heading', { name: 'Pin to see toolbar alerts' }),
     ).toBeTruthy()
     expect(screen.getByText('Extensions', { exact: true })).toBeTruthy()
     expect(screen.getByText('pin icon', { exact: true })).toBeTruthy()
