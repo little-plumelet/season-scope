@@ -5,7 +5,7 @@ import styles from './AboutPage.module.css'
 
 export function AboutPage() {
   return (
-    <section className={`content-panel detail-panel ${styles.page}`}>
+    <section className={`content-panel detail-panel intro-page ${styles.page}`}>
       <div className={styles.intro}>
         <div>
           <p className="eyebrow">Welcome to seasonScope</p>

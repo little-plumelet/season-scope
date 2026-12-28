@@ -117,3 +117,37 @@
     padding: var(--space-4);
   }
 }
+
+@media (min-width: 480px) and (max-height: 450px) {
+  .page {
+    padding-block: var(--space-4);
+    gap: var(--space-5);
+  }
+
+  .intro h1 {
+    margin-block: var(--space-2);
+  }
+
+  .intro .radar {
+    max-inline-size: 65vh;
+  }
+
+  .intro em {
+    display: inline;
+  }
+
+  .lede {
+    max-inline-size: none;
+    font-size: var(--text-body);
+  }
+
+  .searchLink {
+    margin-block-start: var(--space-3);
+  }
+}
+
+@media (min-width: 900px) and (max-height: 450px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr) 30%;
+  }
+}

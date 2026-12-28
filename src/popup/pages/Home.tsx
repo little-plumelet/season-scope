@@ -36,7 +36,7 @@ export function Home() {
   }, [results])
 
   return (
-    <div className={styles.page}>
+    <div className={`intro-page ${styles.page}`}>
       <section className={styles.hero} aria-labelledby="home-title">
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>Your next season, clearly in sight</p>

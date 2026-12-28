@@ -224,6 +224,14 @@ h3 {
   min-width: 0;
   padding-block: clamp(2rem, 5vw, 5rem);
 }
+@media (min-width: 480px) and (max-height: 450px) {
+  .app-main:has(> .intro-page) {
+    padding-block-start: var(--space-3);
+  }
+  .app-main > .intro-page h1 {
+    font-size: clamp(var(--text-title), 10vh, var(--text-section));
+  }
+}
 .page-with-back {
   margin-block-start: calc(clamp(1rem, 4vw, 4rem) * -1);
 }
