@@ -1,9 +1,16 @@
-import { HashRouter, NavLink, Outlet, Route, Routes } from 'react-router-dom'
+import {
+  HashRouter,
+  NavLink,
+  Outlet,
+  Route,
+  Routes,
+  useMatch,
+} from 'react-router-dom'
 
 import { Home } from './popup/pages/Home'
 import { ShowPage } from './popup/pages/ShowPage'
 import { TrackedPage } from './popup/pages/TrackedPage'
-import { AboutPage } from './popup/pages/AboutPage'
+import { AboutFooter, AboutPage } from './popup/pages/AboutPage'
 import { PrivacyPage } from './popup/pages/PrivacyPage'
 
 function NotFound() {
@@ -19,6 +26,8 @@ function NotFound() {
 }
 
 function AppLayout() {
+  const isAbout = useMatch('/about')
+
   return (
     <div className="app-layout">
       <header className="site-header">
@@ -37,13 +46,17 @@ function AppLayout() {
       <main className="app-main">
         <Outlet />
       </main>
-      <footer className="site-footer">
-        <p>Local-first · Powered by TVmaze · No account</p>
-        <nav aria-label="Footer">
-          <NavLink to="/about">About product</NavLink>
-          <NavLink to="/privacy">Privacy notice</NavLink>
-        </nav>
-      </footer>
+      {isAbout ? (
+        <AboutFooter />
+      ) : (
+        <footer className="site-footer">
+          <p>Local-first · Powered by TVmaze · No account</p>
+          <nav aria-label="Footer">
+            <NavLink to="/about">About product</NavLink>
+            <NavLink to="/privacy">Privacy notice</NavLink>
+          </nav>
+        </footer>
+      )}
     </div>
   )
 }

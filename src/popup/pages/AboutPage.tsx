@@ -41,49 +41,57 @@ function ToolbarPinNotice() {
 
 export function AboutPage() {
   return (
-    <section className={`content-panel detail-panel intro-page ${styles.page}`}>
-      <div className={styles.intro}>
-        <div>
-          <p className="eyebrow">Welcome to seasonScope</p>
-          <h1>
-            Keep track of <em>upcoming seasons.</em>
-          </h1>
-          <p className={styles.lede}>
-            Follow{' '}
-            {import.meta.env.MODE !== 'qa' && `up to ${MAX_TRACKED_RADARS} `}
-            shows for season premiere updates.
-          </p>
-          <ToolbarPinNotice />
-          <div className={styles.actions}>
-            <Link
-              className={`button-link standard-action accent-action ${styles.searchLink}`}
-              to="/"
-            >
-              Search shows <span aria-hidden="true">→</span>
-            </Link>
-            <p className={styles.benefits}>Free · No account · Saved locally</p>
-          </div>
-        </div>
-        <RadarVisual className={styles.radar} />
-      </div>
-      <div className={styles.details}>
-        <p>
-          Show data and images provided by{' '}
-          <a href="https://www.tvmaze.com" target="_blank" rel="noreferrer">
-            TVmaze
-          </a>{' '}
-          under its{' '}
-          <a
-            href="https://www.tvmaze.com/api#licensing"
-            target="_blank"
-            rel="noreferrer"
-          >
-            CC BY-SA licensing terms
-          </a>
-          .
+    <section
+      className={`intro-page intro-hero ${styles.page}`}
+      aria-labelledby="about-title"
+    >
+      <div>
+        <p className="eyebrow">Welcome to seasonScope</p>
+        <h1 id="about-title">
+          Keep track of <em>upcoming seasons.</em>
+        </h1>
+        <p className={styles.lede}>
+          Follow{' '}
+          {import.meta.env.MODE !== 'qa' && `up to ${MAX_TRACKED_RADARS} `}
+          shows for season premiere updates.
         </p>
-        <Link to="/privacy">Read the privacy notice</Link>
+        <ToolbarPinNotice />
+        <div className={styles.actions}>
+          <Link
+            className={`button-link standard-action accent-action ${styles.searchLink}`}
+            to="/"
+          >
+            Search shows <span aria-hidden="true">→</span>
+          </Link>
+          <p className={styles.benefits}>Free · No account · Saved locally</p>
+        </div>
       </div>
+      <RadarVisual className={styles.radar} />
     </section>
+  )
+}
+
+export function AboutFooter() {
+  return (
+    <footer className={`site-footer ${styles.footer}`}>
+      <p>
+        Data and images by{' '}
+        <a href="https://www.tvmaze.com" target="_blank" rel="noreferrer">
+          TVmaze
+        </a>
+        {' · '}
+        <a
+          href="https://www.tvmaze.com/api#licensing"
+          target="_blank"
+          rel="noreferrer"
+          aria-label="CC BY-SA licensing terms"
+        >
+          CC BY-SA
+        </a>
+      </p>
+      <Link to="/privacy" aria-label="Read the privacy notice">
+        Privacy notice
+      </Link>
+    </footer>
   )
 }

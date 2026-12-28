@@ -224,6 +224,21 @@ h3 {
   min-width: 0;
   padding-block: clamp(2rem, 5vw, 5rem);
 }
+.intro-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  align-items: center;
+  gap: clamp(2rem, 7vw, 7rem);
+}
+.intro-hero h1 {
+  margin: 0;
+  font-size: var(--text-display);
+  letter-spacing: -0.06em;
+}
+.intro-hero h1 em {
+  color: var(--accent);
+  font-weight: 400;
+}
 @media (min-width: 480px) and (max-height: 450px) {
   .app-main:has(> .intro-page) {
     padding-block-start: var(--space-3);

@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
@@ -266,6 +267,29 @@ describe('SPA flow', () => {
     fireEvent.focus(window)
     expect(await screen.findByText('pin icon')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Search shows' })).toBeTruthy()
+  })
+
+  it('shows a single attribution and privacy footer only on About', () => {
+    window.location.hash = '#/about'
+    render(<App />)
+    const footer = within(screen.getByRole('contentinfo'))
+    expect(footer.getByRole('link', { name: 'TVmaze' })).toBeTruthy()
+    expect(
+      footer.getByRole('link', { name: 'CC BY-SA licensing terms' }),
+    ).toBeTruthy()
+    expect(
+      screen.getAllByRole('link', { name: /privacy notice/i }),
+    ).toHaveLength(1)
+    expect(footer.queryByRole('link', { name: 'About product' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Search shows' }))
+    const searchFooter = within(screen.getByRole('contentinfo'))
+    expect(
+      searchFooter.getByRole('link', { name: 'About product' }),
+    ).toBeTruthy()
+    expect(
+      searchFooter.getByRole('link', { name: 'Privacy notice' }),
+    ).toBeTruthy()
   })
 
   it('exposes attribution, licensing, and privacy routes', async () => {
