@@ -54,13 +54,15 @@ export function AboutPage() {
             shows for season premiere updates.
           </p>
           <ToolbarPinNotice />
-          <Link
-            className={`button-link standard-action accent-action ${styles.searchLink}`}
-            to="/"
-          >
-            Search shows <span aria-hidden="true">→</span>
-          </Link>
-          <p className={styles.benefits}>Free · No account · Saved locally</p>
+          <div className={styles.actions}>
+            <Link
+              className={`button-link standard-action accent-action ${styles.searchLink}`}
+              to="/"
+            >
+              Search shows <span aria-hidden="true">→</span>
+            </Link>
+            <p className={styles.benefits}>Free · No account · Saved locally</p>
+          </div>
         </div>
         <RadarVisual className={styles.radar} />
       </div>
