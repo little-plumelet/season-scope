@@ -117,6 +117,17 @@ a:hover {
 .button-link:hover {
   color: var(--text);
 }
+.accent-action {
+  border-color: var(--accent);
+  padding: 0.7rem 1.2rem;
+  background-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 750;
+}
+.accent-action:hover:not(:disabled) {
+  background-color: var(--accent-strong);
+  color: var(--on-accent);
+}
 a:focus-visible,
 button:focus-visible,
 input:focus-visible {

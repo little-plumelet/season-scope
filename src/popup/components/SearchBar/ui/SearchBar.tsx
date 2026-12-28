@@ -56,7 +56,7 @@ export function SearchBar({
           />
           <button
             type="submit"
-            className={styles.searchButton}
+            className={`accent-action ${styles.searchButton}`}
             disabled={!seriesName.trim() || searching}
           >
             {searching ? 'Searching…' : 'Search'}

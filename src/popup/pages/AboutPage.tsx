@@ -14,6 +14,12 @@ export function AboutPage() {
         New date information appears as a badge on the extension icon and as an
         in-app update.
       </p>
+      <Link
+        className={`button-link standard-action accent-action ${styles.searchLink}`}
+        to="/"
+      >
+        Search shows <span aria-hidden="true">→</span>
+      </Link>
       <section className={styles.pinHelp} aria-labelledby="pin-help-title">
         <h2 id="pin-help-title">Pin seasonScope to see updates</h2>
         <p>

@@ -48,19 +48,7 @@
 .searchButton {
   flex-shrink: 0;
   min-width: 7.5rem;
-  border-color: var(--accent);
-  padding: 0.7rem 1.2rem;
-  font-size: var(--text-body);
-  font-family: inherit;
-  background-color: var(--accent);
-  color: var(--on-accent);
-  font-weight: 750;
-  cursor: pointer;
   white-space: nowrap;
-}
-
-.searchButton:hover:not(:disabled) {
-  background-color: var(--accent-strong);
 }
 
 .searchButton:disabled {

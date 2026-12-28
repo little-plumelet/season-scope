@@ -212,6 +212,18 @@ describe('SPA flow', () => {
     expect(stored).toEqual([])
   })
 
+  it('opens Search from the About page on first launch', async () => {
+    window.location.hash = '#/about'
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Search shows' }))
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Series name' }),
+    ).toBeTruthy()
+    expect(window.location.hash).toBe('#/')
+  })
+
   it('exposes attribution, licensing, and privacy routes', async () => {
     render(<App />)
 
