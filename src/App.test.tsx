@@ -299,7 +299,7 @@ describe('SPA flow', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Keep track of upcoming seasons.',
+        name: 'Keep track of new seasons.',
       }),
     ).toBeTruthy()
     expect(screen.getByText(/Follow up to 5 shows/)).toBeTruthy()

@@ -1,46 +1,12 @@
-:global(.app-main):has(> .page) {
-  display: grid;
-  align-items: center;
-  padding-block: clamp(var(--space-3), 6vh - 1.5rem, var(--space-7));
-}
-
-.page {
-  --intro-gap: clamp(var(--space-3), 5vh - 1rem, var(--space-6));
-  line-height: 1.5;
-}
-
-.page p {
-  margin: 0;
-}
-
-.page h1 {
-  margin-block: min(var(--space-4), var(--intro-gap)) var(--intro-gap);
-  font-size: min(
-    var(--text-display),
-    10.5vh,
-    min(100vw, var(--container-wide)) / 16
-  );
-  line-height: 0.98;
-  text-wrap: balance;
-}
-
-.page em {
-  display: block;
-}
-
-.page .radar {
-  max-inline-size: min(65vh, 100vh - 9.5rem);
-}
-
-.lede {
-  font-size: var(--text-lead);
-  color: var(--text-muted);
-  text-wrap: pretty;
-}
-
 .pinStatus {
-  margin-block: var(--intro-gap);
+  margin-block-end: clamp(var(--space-3), 5vh - 1rem, var(--space-6));
+  line-height: 1.5;
   max-inline-size: 35rem;
+}
+
+.pinStatus p,
+.benefits {
+  margin: 0;
 }
 
 .pinned {
@@ -123,20 +89,6 @@
   }
 }
 
-@media (max-width: 899px) {
-  .page {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .page h1 {
-    font-size: min(var(--text-display), 10.5vh, 11vw);
-  }
-
-  .page .radar {
-    display: none;
-  }
-}
-
 @media (max-width: 479px) {
   .actions {
     flex-direction: column;
@@ -154,8 +106,7 @@
     font-size: var(--text-sm);
   }
 
-  .pinHelp h2,
-  .lede {
+  .pinHelp h2 {
     font-size: var(--text-body);
   }
 
@@ -165,33 +116,12 @@
 }
 
 @media (max-height: 520px) {
-  .page {
-    --intro-gap: var(--space-2);
+  .pinStatus {
+    margin-block-end: var(--space-2);
     line-height: 1.35;
-  }
-
-  .page :global(.eyebrow) {
-    display: none;
-  }
-
-  .page h1 {
-    margin-block: 0 var(--space-1);
-    letter-spacing: -0.035em;
-    line-height: 1;
-  }
-
-  .page em {
-    display: inline;
   }
 
   .footer {
     padding-block: var(--space-2);
-  }
-}
-
-@media (min-width: 900px) and (max-height: 520px) {
-  .page {
-    grid-template-columns: minmax(0, 1fr) 35%;
-    gap: var(--space-5);
   }
 }

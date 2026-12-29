@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { formatTrackedCount } from '../../application/radarPolicy'
 import type { RadarRecord, RadarShow } from '../../domain'
 import { readRadarState } from '../../storage/radarStateRepository'
-import { RadarVisual } from '../components/RadarVisual/RadarVisual'
+import { IntroHero } from '../components/IntroHero/IntroHero'
 import { SearchBar } from '../components/SearchBar'
 import { ShowsList } from '../components/ShowsList'
 import styles from './Home.module.css'
@@ -36,48 +36,17 @@ export function Home() {
   }, [results])
 
   return (
-    <div className={`intro-page ${styles.page}`}>
-      <section
-        className={`intro-hero ${styles.hero}`}
-        aria-labelledby="home-title"
-      >
-        <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}>Your next season, clearly in sight</p>
-          <h1 id="home-title">
+    <div className={styles.page}>
+      <IntroHero
+        page="home"
+        eyebrow="Your next season, clearly in sight"
+        title={
+          <>
             Know when the story <em>continues.</em>
-          </h1>
-          <p className={styles.lede}>
-            Track the next season—not every episode. A quiet toolbar badge leads
-            to the in-app update when TVmaze lists, moves, or withdraws the
-            exact premiere date.
-          </p>
-          <SearchBar
-            onLoadingChange={(loading) => {
-              if (loading) {
-                setResults(null)
-                setError(null)
-              }
-            }}
-            onSearchSuccess={(shows) => {
-              setResults(shows)
-              setError(null)
-            }}
-            onSearchError={(message) => {
-              setError(message)
-              setResults(null)
-            }}
-          />
-          <p className={styles.trustLine}>
-            <span>Local-first</span>
-            <span>Powered by TVmaze</span>
-            <span>No account</span>
-          </p>
-          <p className={styles.dataNotice}>
-            Searches go directly to TVmaze. A show is stored locally only when
-            you choose to track it.
-          </p>
-        </div>
-        <RadarVisual>
+          </>
+        }
+        subtitle="Track the next season—not every episode. A quiet toolbar badge leads to the in-app update when TVmaze lists, moves, or withdraws the exact premiere date."
+        radarContent={
           <div className={styles.signalCard}>
             <small>UPCOMING SIGNAL</small>
             <strong>{tracked[0]?.show.title ?? 'The next chapter'}</strong>
@@ -85,8 +54,34 @@ export function Home() {
               {tracked[0]?.targetSeason?.premiereDate ?? 'Date watch active'}
             </span>
           </div>
-        </RadarVisual>
-      </section>
+        }
+      >
+        <SearchBar
+          onLoadingChange={(loading) => {
+            if (loading) {
+              setResults(null)
+              setError(null)
+            }
+          }}
+          onSearchSuccess={(shows) => {
+            setResults(shows)
+            setError(null)
+          }}
+          onSearchError={(message) => {
+            setError(message)
+            setResults(null)
+          }}
+        />
+        <p className={styles.trustLine}>
+          <span>Local-first</span>
+          <span>Powered by TVmaze</span>
+          <span>No account</span>
+        </p>
+        <p className={styles.dataNotice}>
+          Searches go directly to TVmaze. A show is stored locally only when you
+          choose to track it.
+        </p>
+      </IntroHero>
       <section
         ref={resultsAreaRef}
         className={styles.resultsArea}

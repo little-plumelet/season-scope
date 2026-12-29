@@ -1,0 +1,128 @@
+:global(.app-main):has(.hero) {
+  padding-block-start: clamp(var(--space-3), 50vh - 15rem, 12rem);
+}
+
+:global(.app-main):has(> .about) {
+  padding-block-end: var(--space-3);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  align-items: start;
+  gap: clamp(2rem, 7vw, 7rem);
+}
+
+.copy {
+  min-width: 0;
+}
+
+.hero :global(.eyebrow) {
+  margin: 0 0 var(--space-4);
+}
+
+.hero h1 {
+  max-width: 11ch;
+  margin: 0;
+  font-size: min(var(--text-display), 14vh);
+  letter-spacing: -0.06em;
+  line-height: 0.88;
+}
+
+.hero h1 em {
+  color: var(--accent);
+}
+
+.lede {
+  max-width: 42rem;
+  margin: clamp(var(--space-3), 8vh - 2rem, 1.7rem) 0;
+  color: var(--text-muted);
+  font-size: var(--text-lead);
+  line-height: 1.65;
+}
+
+.visual {
+  display: grid;
+  place-items: center;
+}
+
+@media (min-width: 900px) {
+  .visual {
+    --radar-size: min(440px, 40vh + 9.5rem, 100vh - 9.5rem);
+    block-size: var(--radar-size);
+  }
+
+  .visual .radar {
+    max-inline-size: var(--radar-size);
+  }
+}
+
+@media (max-width: 899px) {
+  :global(.app-main):has(.hero) {
+    padding-block-start: clamp(var(--space-3), 10vh - 2.75rem, max(2rem, 5vw));
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .about {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about .visual {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .hero {
+    gap: var(--space-5);
+  }
+}
+
+@media (max-width: 374px) {
+  .hero :global(.eyebrow) {
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (max-height: 520px) {
+  :global(.app-main):has(.hero) {
+    padding-block-start: var(--space-3);
+  }
+
+  .hero {
+    gap: var(--space-5);
+  }
+
+  .hero :global(.eyebrow) {
+    display: none;
+  }
+
+  .hero h1 {
+    max-width: 9em;
+    font-size: clamp(var(--text-title), 10vh, var(--text-section));
+    letter-spacing: -0.035em;
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  .lede {
+    margin-block: var(--space-1) var(--space-2);
+    font-size: var(--text-body);
+    line-height: 1.4;
+  }
+}
+
+@media (min-width: 480px) and (max-height: 520px) {
+  .hero h1 {
+    max-width: none;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 520px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) 35%;
+  }
+}

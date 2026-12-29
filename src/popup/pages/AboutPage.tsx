@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { MAX_TRACKED_RADARS } from '../../application/radarPolicy'
-import { RadarVisual } from '../components/RadarVisual/RadarVisual'
+import { IntroHero } from '../components/IntroHero/IntroHero'
 import { useToolbarPin } from '../hooks/useToolbarPin'
 import styles from './AboutPage.module.css'
 
@@ -41,33 +41,33 @@ function ToolbarPinNotice() {
 
 export function AboutPage() {
   return (
-    <section
-      className={`intro-page intro-hero ${styles.page}`}
-      aria-labelledby="about-title"
-    >
-      <div>
-        <p className="eyebrow">Welcome to seasonScope</p>
-        <h1 id="about-title">
-          Keep track of <em>upcoming seasons.</em>
-        </h1>
-        <p className={styles.lede}>
+    <IntroHero
+      page="about"
+      eyebrow="Welcome to seasonScope"
+      title={
+        <>
+          Keep track of <em>new seasons.</em>
+        </>
+      }
+      subtitle={
+        <>
           Follow{' '}
-          {import.meta.env.MODE !== 'qa' && `up to ${MAX_TRACKED_RADARS} `}
-          shows for season premiere updates.
-        </p>
-        <ToolbarPinNotice />
-        <div className={styles.actions}>
-          <Link
-            className={`button-link standard-action accent-action ${styles.searchLink}`}
-            to="/"
-          >
-            Search shows <span aria-hidden="true">→</span>
-          </Link>
-          <p className={styles.benefits}>Free · No account · Saved locally</p>
-        </div>
+          {import.meta.env.MODE !== 'qa' && `up to ${MAX_TRACKED_RADARS} `}shows
+          for season premiere updates.
+        </>
+      }
+    >
+      <ToolbarPinNotice />
+      <div className={styles.actions}>
+        <Link
+          className={`button-link standard-action accent-action ${styles.searchLink}`}
+          to="/"
+        >
+          Search shows <span aria-hidden="true">→</span>
+        </Link>
+        <p className={styles.benefits}>Free · No account · Saved locally</p>
       </div>
-      <RadarVisual className={styles.radar} />
-    </section>
+    </IntroHero>
   )
 }
 
